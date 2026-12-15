@@ -33,13 +33,48 @@ h3 {
 }
 
 .site-name {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-2);
 	font-family: var(--font-heading);
 	font-size: var(--text-3);
 	font-weight: var(--font-heading-weight);
 }
 
-.site-tagline {
+.site-nav {
+	margin-inline-start: auto;
+}
+
+.narrow {
+	max-inline-size: 30rem;
+	padding-block: var(--space-8);
+}
+
+.narrow form [type='submit'] {
+	inline-size: 100%;
+	min-block-size: 3rem;
+}
+
+/* Focused by script for screen readers; not a control. */
+h1[tabindex='-1']:focus {
+	outline: none;
+}
+
+.lead {
 	color: var(--muted-foreground);
+}
+
+.section {
+	padding: var(--space-5);
+	margin-block: var(--space-6);
+	background: var(--section);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-large);
+}
+
+/* Oat's `display` on alerts would win over the attribute */
+[hidden] {
+	display: none !important;
 }
 
 .card {

@@ -1,12 +1,56 @@
-import type { Messages } from './pl.ts';
-
-export const en: Messages = {
-	'site.tagline': 'building reviews',
+export const en = {
 	'site.skipToContent': 'Skip to content',
 	'site.language': 'Language',
 	'home.title': 'Rate the building, not the apartment.',
 	'home.intro':
 		'Reviews from residents that help you get to know a building before you buy or rent.',
+	'nav.main': 'Main menu',
+	'nav.home': 'Home page',
+	'nav.logIn': 'Log in',
+	'nav.logOut': 'Log out',
+	'field.email': 'Email',
+	'field.password': 'Password',
+	'field.passwordHint': 'At least 15 characters. A few random words work well.',
+	'field.show': 'Show',
+	'field.showPassword': 'Show password',
+	'error.email': 'Enter a valid email address',
+	'error.password': 'Enter your password',
+	'error.newPassword': 'The password must be 15 to 128 characters',
+	'error.unknown': 'Something went wrong. Try again in a moment.',
+	'registration.title': 'Create an account',
+	'registration.intro':
+		'You only need an account to add reviews. We never show your email address.',
+	'registration.submit': 'Create account',
+	'registration.emailTaken': 'This email address already has an account.',
+	'registration.haveAccount': 'Already have an account?',
+	'login.title': 'Log in',
+	'login.submit': 'Log in',
+	'login.wrong': 'Wrong email or password.',
+	'login.noAccount': 'No account yet?',
+	'login.toRegistration': 'Create one',
+	'checkEmail.title': 'Check your inbox',
+	'checkEmail.sentTo': 'We sent a link to',
+	'checkEmail.details': 'The link works for 24 hours. No email? Check your spam folder.',
+	'checkEmail.continue': 'Continue without waiting',
+	'verifyEmail.title': 'Email confirmation',
+	'verifyEmail.workingTitle': 'Confirming your address…',
+	'verifyEmail.needsScript': 'Turn on JavaScript to confirm your address.',
+	'verifyEmail.doneTitle': 'Address confirmed',
+	'verifyEmail.doneText':
+		'You can now publish reviews. If you have the form open in another tab, go back to it.',
+	'verifyEmail.alreadyTitle': 'Your address is already confirmed',
+	'verifyEmail.alreadyText': 'There’s nothing more to do.',
+	'verifyEmail.expiredTitle': 'This link no longer works',
+	'verifyEmail.expiredText': 'It has expired or has already been used. We can send you a new one.',
+	'verifyEmail.expiredLogIn':
+		'It has expired or has already been used. Log in and we’ll send a new one if you need it.',
+	'verifyEmail.failedTitle': 'We couldn’t confirm your address',
+	'verifyEmail.retry': 'Try again',
+	'verifyEmail.resend': 'Send the link again',
+	'verifyEmail.resent': 'We sent a new link.',
 	'notFound.title': 'Page not found',
 	'notFound.home': 'Back to the home page',
-};
+} as const;
+
+export type MessageKey = keyof typeof en;
+export type Messages = Readonly<Record<MessageKey, string>>;

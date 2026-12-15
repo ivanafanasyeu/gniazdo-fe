@@ -4,20 +4,22 @@
 
 Frontend of **gniazdo**, a review platform for apartment buildings. People rate what it is like to live in a building (noise, temperature, neighbours, managing company…) to help others before buying or renting. Poland first, EU shortly after.
 
-Stack: Astro (server-rendered) · [Oat](https://oat.ink) · TypeScript. Languages: Polish, English, Ukrainian, Belarusian.
+Stack: Astro (server-rendered) · [Oat](https://oat.ink) · TypeScript. Languages: English (default), Polish, Ukrainian, Belarusian.
 
 The API and the shared docs (product, architecture, data model, compliance, decisions) live in a separate repo, [gniazdo-be](https://github.com/ivanafanasyeu/gniazdo-be).
 
 ## Docs
 
-| File                                   | Contents                                                      |
-| -------------------------------------- | ------------------------------------------------------------- |
-| [docs/screens.md](docs/screens.md)     | Screens to design: order, states, what the backend is missing |
-| [docs/routes.md](docs/routes.md)       | Pages and their addresses                                     |
-| [docs/user-flow.md](docs/user-flow.md) | User flows                                                    |
-| [docs/design.md](docs/design.md)       | Colours, fonts, shapes and how to use them                    |
-| [SECURITY.md](SECURITY.md)             | Reporting vulnerabilities, security checks                    |
-| [CLAUDE.md](CLAUDE.md)                 | Project choices and rules, for AI agents and people           |
+| File                                         | Contents                                                      |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| [docs/screens.md](docs/screens.md)           | Screens to design: order, states, what the backend is missing |
+| [docs/routes.md](docs/routes.md)             | Pages and their addresses                                     |
+| [docs/user-flow.md](docs/user-flow.md)       | User flows                                                    |
+| [docs/testing.md](docs/testing.md)           | Test first, main flows, performance budget                    |
+| [docs/backend-gaps.md](docs/backend-gaps.md) | What gniazdo-be is missing                                    |
+| [docs/design.md](docs/design.md)             | Colours, fonts, shapes and how to use them                    |
+| [SECURITY.md](SECURITY.md)                   | Reporting vulnerabilities, security checks                    |
+| [CLAUDE.md](CLAUDE.md)                       | Project choices and rules, for AI agents and people           |
 
 ## Setup
 
@@ -54,7 +56,8 @@ pnpm typecheck
 pnpm lint             # oxlint + unsafe HTML patterns
 pnpm fmt              # oxfmt
 pnpm test             # unit
-pnpm test:e2e         # builds the site, then Playwright + accessibility checks
+pnpm test:e2e         # builds the site and gniazdo-be (needs Docker), then Playwright + accessibility checks
+pnpm test:perf        # performance budget, same setup
 scripts/test-hooks.sh # the Claude Code hooks
 ```
 

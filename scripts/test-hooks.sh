@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 export CLAUDE_PROJECT_DIR=$PWD
 failed=0
 
-expect() { # expected exit code, hook, JSON input, label
+expect() {
 	.claude/hooks/"$2" <<<"$3" >/dev/null 2>&1
 	local code=$?
 	if [ "$code" -eq "$1" ]; then echo "ok    $2: $4"; else echo "FAIL  $2: $4 (exit $code, expected $1)"; failed=1; fi

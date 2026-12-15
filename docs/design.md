@@ -1,16 +1,24 @@
 # gniazdo-fe — design
 
-Chosen on 2026-12-15 from a comparison of five palettes and three fonts, then moved from cream to white after the first prototype. Values live in `src/styles/tokens.css`; this page explains how to use them. Style references: [UI_references/](UI_references/) (layout ideas only: the API decides what data exists, and the mocks' cream background was dropped).
+Chosen on 2026-12-15 from a comparison of five palettes and three fonts. Values live in `src/styles/tokens.css`; this page explains how to use them. Style references: [UI_references/](UI_references/) (look only; the API decides what data exists).
 
-## Principle: a site about real buildings
+## Background: cream for now, white considered for launch
 
-gniazdo is about real places, like property, bank or public service sites. It shouldn't look like a SaaS product.
+We develop with the **cream** look: it is easier on the eyes while working. The **white** look is ready in `tokens.css` (`<html data-look="white">`). Decide before launch.
 
-- **Public pages are white** (home, browse, building, review, adding a review, documents). Neutral greys, no cream or tinted page backgrounds.
-- **Account and login pages** use the same look, so the site feels like one place.
-- **Sections are light grey blocks** (`--band`) on the white page, with white gaps between them and white fields inside. Lines alone don't separate sections well enough; use them only between rows within a section. No shadows.
-- **White with a border** is for a separate item, such as a review, and for side notes.
-- **Real content leads:** the address, the map, residents' words and scores. No decorative illustrations, gradients or shadows.
+The reason to consider white: gniazdo is about real buildings, like property, bank or public service sites, and cream with rounded cards can look like a SaaS product.
+
+| | Cream (now) | White |
+| --- | --- | --- |
+| Page | `#f8f3ea` | `#ffffff` |
+| Sections (`--section`) | off-white cards with a border | light grey blocks, no border |
+| Corners | 8px controls, 12px cards | 6px |
+
+In both looks:
+
+- Sections need a background of their own. Lines alone don't separate them well enough; use lines only between rows inside a section.
+- Real content leads: the address, the map, residents' words and scores. No decorative illustrations or gradients.
+- Components use the tokens, never a fixed colour, so either look works.
 
 ## Colour
 
@@ -39,23 +47,19 @@ The cut-offs (4 and above good, below 3 poor) are provisional until building sco
 
 WCAG AA needs 4.5 for normal text. Check again when a colour changes.
 
-| Colour | White `#ffffff` | Grey area `#f3f3f4` |
-| --- | --- | --- |
-| Text `#1b1a1c` | 17.33 | 15.63 |
-| Secondary text `#5a575c` | 7.11 | 6.41 |
-| Plum `#6a3560` | 9.16 | 8.26 |
-| Green `#2b6e3f` | 6.16 | 5.56 |
-| Amber `#855300` | 6.49 | 5.85 |
-| Red `#c81414` | 5.88 | 5.31 |
-| Control border `#85828a` (needs 3) | 3.77 | 3.40 |
+| Colour | Cream `#f8f3ea` | Card `#fffdf8` | Band `#ede5da` | White | Grey `#f3f3f4` |
+| --- | --- | --- | --- | --- | --- |
+| Plum `#6a3560` | 8.29 | 9.02 | 7.34 | 9.16 | 8.26 |
+| Green `#2b6e3f` | 5.58 | 6.07 | 4.94 | 6.16 | 5.56 |
+| Amber `#855300` | 5.87 | 6.39 | 5.20 | 6.49 | 5.85 |
+| Red `#c81414` | 5.33 | 5.79 | 4.72 | 5.88 | 5.31 |
+| Secondary text | 6.27 | 6.82 | 5.55 | 7.11 | 6.41 |
+
+Main text is above 13 everywhere.
 
 ## Type
 
-- **Headings, site name, score badge:** Source Serif 4, weight 550. Fraunces, which the mocks resemble, has no Cyrillic.
+- **Headings, site name, score badge:** Source Serif 4, weight 600. Fraunces, which the mocks resemble, has no Cyrillic.
 - **Everything else:** Inter.
 - Both are served from our own site with Latin, Latin Extended and Cyrillic, covering all four languages (check `ґ` and `ў` if a font changes).
 - Ukrainian and Polish labels run long: let text wrap, don't fix widths.
-
-## Shape
-
-Small corners, 6px for everything (`--radius-medium`, `--radius-large`).

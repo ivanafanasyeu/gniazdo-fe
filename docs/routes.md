@@ -20,9 +20,12 @@ Mostly server-rendered pages built from the URL; account pages are interactive.
 | `/account` | User account, interactive edit |
 | `/login` | Login |
 | `/registration` | Registration |
+| `/check-email` | After registration: the link was sent, send it again |
 | `/verify-email?token=` | Email verification; the backend puts this path in its emails |
 | `/verification_id?return_url` | ID verification flow with an external provider — post-MVP |
 
-Polish pages have no language prefix; the others do: `/en/browse`, `/uk/browse`, `/be/browse`. Route names stay English in every language.
+`/login`, `/registration` and `/check-email` take `?return_url=`, a path on this site (`src/lib/return-url.ts`).
+
+Every page has its language in the address: `/en/browse`, `/pl/browse`, `/uk/browse`, `/be/browse`. English is the default: an address without a language is redirected to the language of the signed-in account, or to English. Route names stay English in every language.
 
 UI references: [UI_references/](UI_references/).

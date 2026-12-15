@@ -15,7 +15,11 @@
 		"lint:security": "scripts/check-security-patterns.sh",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"test:e2e": "playwright test",
+		"test:e2e": "playwright test --project=desktop --project=mobile",
+		"test:e2e:main": "pnpm test:e2e --grep @main",
+		"test:perf": "playwright test --project=performance --workers=1",
+		"e2e:up": "docker compose -f e2e/stack/compose.yml up --build --wait backend",
+		"e2e:down": "docker compose -f e2e/stack/compose.yml down",
 		"api:sync": "cp ../gniazdo-be/openapi.json openapi.json && pnpm api:types",
 		"api:types": "openapi-typescript openapi.json -o src/lib/api/schema.d.ts"
 	},

@@ -32,9 +32,18 @@ jobs:
       - run: scripts/test-hooks.sh
       - name: API types match openapi.json
         run: pnpm api:types && git diff --exit-code src/lib/api/schema.d.ts
+      - name: Get gniazdo-be for the e2e tests
+        run: |
+          git init --object-format=sha256 "$RUNNER_TEMP/gniazdo-be"
+          cd "$RUNNER_TEMP/gniazdo-be"
+          git fetch https://github.com/ivanafanasyeu/gniazdo-be.git main
+          git checkout --detach "$(cat "$GITHUB_WORKSPACE/e2e/stack/backend-version")"
+          echo "GNIAZDO_BE_PATH=$PWD" >> "$GITHUB_ENV"
+      - name: openapi.json matches that gniazdo-be
+        run: diff "$GNIAZDO_BE_PATH/openapi.json" openapi.json
       - run: pnpm exec playwright install --with-deps chromium
-      # Builds the site first
       - run: pnpm test:e2e
+      - run: pnpm test:perf
 
   security:
     runs-on: ubuntu-latest

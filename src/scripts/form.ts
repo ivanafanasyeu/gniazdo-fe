@@ -1,0 +1,58 @@
+import { type Failure, toFailure } from '@/lib/api/failure.ts';
+
+interface Answer {
+	response: Response;
+	error?: unknown;
+}
+
+/** The texts are already on the page, so browsers don't download the translations. */
+export function handleForm(
+	form: HTMLFormElement,
+	send: (values: FormData) => Promise<Answer>,
+	done: () => void,
+): void {
+	const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
+	const alerts = [...form.querySelectorAll<HTMLElement>('[data-error]')];
+	const inputs = [...form.querySelectorAll('input')];
+
+	function show({ code, fields }: Failure): void {
+		for (const input of inputs) {
+			const wrong = fields.includes(input.name);
+			const error = document.getElementById(`${input.name}-error`);
+			if (error) error.hidden = !wrong;
+			input.setAttribute('aria-invalid', String(wrong));
+			const hint = document.getElementById(`${input.name}-hint`);
+			if (hint) hint.hidden = wrong;
+			const description = wrong ? error : hint;
+			if (description) input.setAttribute('aria-describedby', description.id);
+			else input.removeAttribute('aria-describedby');
+		}
+		const firstWrong = inputs.find((input) => fields.includes(input.name));
+		const alert = firstWrong
+			? undefined
+			: (alerts.find(({ dataset }) => dataset['error'] === code) ??
+				alerts.find(({ dataset }) => dataset['error'] === 'UNKNOWN'));
+		for (const item of alerts) item.hidden = item !== alert;
+		(firstWrong ?? alert)?.focus();
+	}
+
+	// Our own messages instead of the browser's, which follow its language, not the page's.
+	form.noValidate = true;
+	form.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		if (submit?.disabled) return;
+		for (const alert of alerts) alert.hidden = true;
+
+		const fields = inputs.filter((input) => !input.validity.valid).map((input) => input.name);
+		if (fields.length > 0) return show({ code: 'VALIDATION_FAILED', fields });
+
+		if (submit) submit.disabled = true;
+		const failure = await send(new FormData(form)).then(
+			({ response, error }) => (response.ok ? undefined : toFailure(error)),
+			toFailure,
+		);
+		if (!failure) return done();
+		if (submit) submit.disabled = false;
+		show(failure);
+	});
+}

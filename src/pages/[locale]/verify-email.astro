@@ -1,0 +1,101 @@
+---
+import ResendLink from '@/components/ResendLink.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const { user } = Astro.locals;
+const token = Astro.url.searchParams.get('token');
+
+const t = useTranslations(locale);
+const state = user?.emailVerified ? 'already' : token ? 'working' : 'expired';
+---
+
+<Base title={t('verifyEmail.title')} {locale} path="/verify-email">
+	<div class="narrow" data-verify-email={state}>
+		<section data-state="working" hidden={state !== 'working'}>
+			<h1>{t('verifyEmail.workingTitle')}</h1>
+			<noscript><p>{t('verifyEmail.needsScript')}</p></noscript>
+		</section>
+		<section data-state="done" hidden>
+			<h1 tabindex="-1">{t('verifyEmail.doneTitle')}</h1>
+			<p class="lead">{t('verifyEmail.doneText')}</p>
+			<p>
+				{
+					user ? (
+						<a class="button" href={localizePath('/', locale)}>
+							{t('nav.home')}
+						</a>
+					) : (
+						<a class="button" href={localizePath('/login', locale)}>
+							{t('nav.logIn')}
+						</a>
+					)
+				}
+			</p>
+		</section>
+		<section data-state="already" hidden={state !== 'already'}>
+			<h1>{t('verifyEmail.alreadyTitle')}</h1>
+			<p class="lead">{t('verifyEmail.alreadyText')}</p>
+			<p><a class="button" href={localizePath('/', locale)}>{t('nav.home')}</a></p>
+		</section>
+		<section data-state="expired" hidden={state !== 'expired'}>
+			<h1 tabindex="-1">{t('verifyEmail.expiredTitle')}</h1>
+			{
+				user ? (
+					<Fragment>
+						<p class="lead">{t('verifyEmail.expiredText')}</p>
+						<ResendLink {locale} />
+					</Fragment>
+				) : (
+					<Fragment>
+						<p class="lead">{t('verifyEmail.expiredLogIn')}</p>
+						<p>
+							<a class="button" href={localizePath('/check-email', locale)}>
+								{t('nav.logIn')}
+							</a>
+						</p>
+					</Fragment>
+				)
+			}
+		</section>
+		<section data-state="failed" hidden>
+			<h1 tabindex="-1">{t('verifyEmail.failedTitle')}</h1>
+			<p class="lead">{t('error.unknown')}</p>
+			<button type="button" data-retry>{t('verifyEmail.retry')}</button>
+		</section>
+	</div>
+</Base>
+
+<script>
+	import { api } from '@/lib/api/client.ts';
+	import { toFailure } from '@/lib/api/failure.ts';
+
+	const root = document.querySelector<HTMLElement>('[data-verify-email=working]');
+	const token = new URLSearchParams(location.search).get('token');
+
+	function show(state: string): void {
+		for (const section of root?.querySelectorAll<HTMLElement>('[data-state]') ?? []) {
+			section.hidden = section.dataset['state'] !== state;
+			if (!section.hidden) section.querySelector('h1')?.focus();
+		}
+	}
+
+	async function verify(value: string): Promise<void> {
+		show('working');
+		const failure = await api
+			.POST('/api/auth/verify-email', { body: { token: value } })
+			.then(({ response, error }) => (response.ok ? undefined : toFailure(error)), toFailure);
+		if (failure?.code === 'UNKNOWN') return show('failed');
+		history.replaceState(null, '', location.pathname);
+		show(failure ? 'expired' : 'done');
+	}
+
+	if (root && token) {
+		root.querySelector('[data-retry]')?.addEventListener('click', () => void verify(token));
+		void verify(token);
+	}
+</script>

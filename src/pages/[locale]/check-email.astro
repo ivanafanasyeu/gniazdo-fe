@@ -1,0 +1,33 @@
+---
+import ResendLink from '@/components/ResendLink.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+import { safeReturnUrl, withReturnUrl } from '@/lib/return-url.ts';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const returnUrl = safeReturnUrl(Astro.url.searchParams.get('return_url'));
+const { user } = Astro.locals;
+if (!user) return Astro.redirect(withReturnUrl(localizePath('/login', locale), returnUrl));
+if (user.emailVerified) return Astro.redirect(returnUrl ?? localizePath('/', locale));
+
+const t = useTranslations(locale);
+---
+
+<Base title={t('checkEmail.title')} {locale} path="/check-email" {returnUrl}>
+	<div class="narrow">
+		<h1>{t('checkEmail.title')}</h1>
+		<p class="lead">{t('checkEmail.sentTo')} <strong class="email">{user.email}</strong></p>
+		<p>{t('checkEmail.details')}</p>
+		{returnUrl && <p><a class="button" href={returnUrl}>{t('checkEmail.continue')}</a></p>}
+		<ResendLink {locale} />
+	</div>
+</Base>
+
+<style>
+	.email {
+		overflow-wrap: anywhere;
+	}
+</style>

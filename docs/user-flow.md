@@ -31,8 +31,7 @@ Clicking on map or adding a review button (suggest address) --> with address whe
 2. Click add review
 3. IF (not signed in) --> sign in --> IF (not registered) --> register --> ELSE (sign in and redirect)
 4. Create review page
-5. Review is created (pending probably for verification)
-6. Review is published
+5. Review is published at once. If the text has an email address or phone number, only the author sees it until they remove that
 
 ### I want to check the building I am going to live
 1. Open app

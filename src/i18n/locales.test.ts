@@ -1,26 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import { localeFromParam, localizePath } from './locales.ts';
+import { addMissingLocale, localizePath } from './locales.ts';
 
-describe('localeFromParam', () => {
-	it('uses Polish when there is no prefix', () => {
-		expect(localeFromParam(undefined)).toBe('pl');
-	});
-
-	it.each(['en', 'uk', 'be'])('accepts /%s', (locale) => {
-		expect(localeFromParam(locale)).toBe(locale);
-	});
-
-	it.each(['pl', 'de', 'EN', 'en/extra', ''])('rejects "%s"', (param) => {
-		expect(localeFromParam(param)).toBeUndefined();
+describe('localizePath', () => {
+	it('puts every language in the address', () => {
+		expect(localizePath('/browse', 'en')).toBe('/en/browse');
+		expect(localizePath('/browse', 'pl')).toBe('/pl/browse');
+		expect(localizePath('/', 'uk')).toBe('/uk');
 	});
 });
 
-describe('localizePath', () => {
-	it('adds a prefix for every language but Polish', () => {
-		expect(localizePath('/browse', 'pl')).toBe('/browse');
-		expect(localizePath('/browse', 'uk')).toBe('/uk/browse');
-		expect(localizePath('/', 'pl')).toBe('/');
-		expect(localizePath('/', 'be')).toBe('/be');
+describe('addMissingLocale', () => {
+	it('uses English by default', () => {
+		expect(addMissingLocale('/', undefined)).toBe('/en');
+		expect(addMissingLocale('/login', undefined)).toBe('/en/login');
+	});
+
+	it('uses the language of the account when the site has it', () => {
+		expect(addMissingLocale('/verify-email', 'uk')).toBe('/uk/verify-email');
+		expect(addMissingLocale('/verify-email', 'de')).toBe('/en/verify-email');
+	});
+
+	it.each(['/en', '/pl/', '/be/login'])('leaves %s alone', (path) => {
+		expect(addMissingLocale(path, 'uk')).toBeUndefined();
+	});
+
+	it.each(['/robots.txt', '/_astro/missing.js', '/_image'])('leaves the file %s alone', (path) => {
+		expect(addMissingLocale(path, undefined)).toBeUndefined();
 	});
 });

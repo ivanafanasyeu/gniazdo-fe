@@ -1,14 +1,55 @@
-// Defines the keys every other language must have.
-export const pl = {
-	'site.tagline': 'opinie o budynkach',
+import type { Messages } from './en.ts';
+
+export const pl: Messages = {
 	'site.skipToContent': 'Przejdź do treści',
 	'site.language': 'Język',
 	'home.title': 'Oceń budynek, nie mieszkanie.',
 	'home.intro':
 		'Opinie mieszkańców, które pomogą Ci poznać budynek, zanim kupisz lub wynajmiesz mieszkanie.',
+	'nav.main': 'Menu główne',
+	'nav.home': 'Strona główna',
+	'nav.logIn': 'Zaloguj się',
+	'nav.logOut': 'Wyloguj się',
+	'field.email': 'E-mail',
+	'field.password': 'Hasło',
+	'field.passwordHint': 'Co najmniej 15 znaków. Dobrze sprawdzi się kilka losowych słów.',
+	'field.show': 'Pokaż',
+	'field.showPassword': 'Pokaż hasło',
+	'error.email': 'Wpisz poprawny adres e-mail',
+	'error.password': 'Wpisz hasło',
+	'error.newPassword': 'Hasło musi mieć od 15 do 128 znaków',
+	'error.unknown': 'Coś poszło nie tak. Spróbuj ponownie za chwilę.',
+	'registration.title': 'Załóż konto',
+	'registration.intro':
+		'Konto jest potrzebne tylko do dodawania opinii. Nie pokazujemy Twojego adresu e-mail.',
+	'registration.submit': 'Załóż konto',
+	'registration.emailTaken': 'Ten adres e-mail ma już konto.',
+	'registration.haveAccount': 'Masz już konto?',
+	'login.title': 'Zaloguj się',
+	'login.submit': 'Zaloguj się',
+	'login.wrong': 'Nieprawidłowy e-mail lub hasło.',
+	'login.noAccount': 'Nie masz konta?',
+	'login.toRegistration': 'Załóż je',
+	'checkEmail.title': 'Sprawdź skrzynkę',
+	'checkEmail.sentTo': 'Wysłaliśmy link na adres',
+	'checkEmail.details': 'Link działa przez 24 godziny. Nie widzisz wiadomości? Zajrzyj do spamu.',
+	'checkEmail.continue': 'Kontynuuj bez czekania',
+	'verifyEmail.title': 'Potwierdzenie adresu e-mail',
+	'verifyEmail.workingTitle': 'Potwierdzamy Twój adres…',
+	'verifyEmail.needsScript': 'Włącz JavaScript, żeby potwierdzić adres.',
+	'verifyEmail.doneTitle': 'Adres potwierdzony',
+	'verifyEmail.doneText':
+		'Możesz już publikować opinie. Jeśli masz otwarty formularz w innej karcie, wróć do niego.',
+	'verifyEmail.alreadyTitle': 'Adres jest już potwierdzony',
+	'verifyEmail.alreadyText': 'Nie musisz nic więcej robić.',
+	'verifyEmail.expiredTitle': 'Ten link już nie działa',
+	'verifyEmail.expiredText': 'Link wygasł albo został już użyty. Wyślemy Ci nowy.',
+	'verifyEmail.expiredLogIn':
+		'Link wygasł albo został już użyty. Zaloguj się, a w razie potrzeby wyślemy nowy.',
+	'verifyEmail.failedTitle': 'Nie udało się potwierdzić adresu',
+	'verifyEmail.retry': 'Spróbuj ponownie',
+	'verifyEmail.resend': 'Wyślij link ponownie',
+	'verifyEmail.resent': 'Wysłaliśmy nowy link.',
 	'notFound.title': 'Nie ma takiej strony',
 	'notFound.home': 'Wróć na stronę główną',
-} as const;
-
-export type MessageKey = keyof typeof pl;
-export type Messages = Readonly<Record<MessageKey, string>>;
+};
