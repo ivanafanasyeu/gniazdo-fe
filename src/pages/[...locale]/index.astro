@@ -1,0 +1,15 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import { localeFromParam } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+
+const locale = localeFromParam(Astro.params.locale);
+if (!locale) return new Response(null, { status: 404 });
+
+const t = useTranslations(locale);
+---
+
+<Base title={t('home.title')} {locale} path="/">
+	<h1>{t('home.title')}</h1>
+	<p>{t('home.intro')}</p>
+</Base>

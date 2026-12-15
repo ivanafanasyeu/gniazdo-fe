@@ -1,0 +1,39 @@
+# Build output
+/dist
+/.astro
+/node_modules
+
+# Tests
+/coverage
+/test-results
+/playwright-report
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+
+# IDEs and editors
+/.idea
+*.sublime-workspace
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Secrets: none in the repo (SECURITY.md)
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets/
+
+# screenshot references files
+/docs/UI_references
+
+# Claude Code personal settings
+.claude/settings.local.json

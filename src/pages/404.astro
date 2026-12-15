@@ -1,0 +1,14 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import { defaultLocale, isLocale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+
+const prefix = Astro.url.pathname.split('/')[1];
+const locale = isLocale(prefix) ? prefix : defaultLocale;
+const t = useTranslations(locale);
+---
+
+<Base title={t('notFound.title')} {locale} path="/">
+	<h1>{t('notFound.title')}</h1>
+	<p><a href={localizePath('/', locale)}>{t('notFound.home')}</a></p>
+</Base>

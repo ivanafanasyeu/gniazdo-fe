@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # The repo uses SHA-256 objects; actions/checkout only creates SHA-1 clones.
+      - name: Checkout
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*' "+$GITHUB_REF:refs/remotes/ci/head"
+          git checkout --detach refs/remotes/ci/head
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm fmt:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: scripts/test-hooks.sh
+      - name: API types match openapi.json
+        run: pnpm api:types && git diff --exit-code src/lib/api/schema.d.ts
+      - run: pnpm exec playwright install --with-deps chromium
+      # Builds the site first
+      - run: pnpm test:e2e
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      # The repo uses SHA-256 objects; actions/checkout only creates SHA-1 clones.
+      - name: Checkout
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*' "+$GITHUB_REF:refs/remotes/ci/head"
+          git checkout --detach refs/remotes/ci/head
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+      - name: Known vulnerabilities in dependencies
+        run: pnpm audit --audit-level high
+      - name: Semgrep (OWASP Top 10)
+        if: always()
+        run: |
+          pipx install semgrep==1.189.0
+          semgrep scan --metrics=off --error --config p/owasp-top-ten --config p/javascript --config p/typescript

@@ -1,0 +1,58 @@
+---
+import '@knadh/oat/oat.min.css';
+import '@/styles/tokens.css';
+import '@/styles/global.css';
+
+import { Font } from 'astro:assets';
+
+import { useTranslations } from '@/i18n/index.ts';
+import { type Locale, localeNames, locales, localizePath } from '@/i18n/locales.ts';
+
+interface Props {
+	title: string;
+	locale: Locale;
+	/** Path without the language prefix, for the language links. */
+	path: `/${string}`;
+}
+
+const { title, locale, path } = Astro.props;
+const t = useTranslations(locale);
+---
+
+<!doctype html>
+<html lang={locale}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<title>{title} · gniazdo</title>
+		<Font cssVariable="--font-inter" />
+		<Font cssVariable="--font-source-serif" />
+	</head>
+	<body>
+		<a class="skip-link" href="#content">{t('site.skipToContent')}</a>
+		<header class="container site-header">
+			<a class="site-name" href={localizePath('/', locale)}>gniazdo</a>
+			<span class="site-tagline">{t('site.tagline')}</span>
+		</header>
+		<main id="content" class="container">
+			<slot />
+		</main>
+		<footer class="container site-footer">
+			<nav class="languages" aria-label={t('site.language')}>
+				{
+					locales.map((item) => (
+						<a
+							href={localizePath(path, item)}
+							lang={item}
+							hreflang={item}
+							aria-current={item === locale ? 'true' : undefined}
+						>
+							{localeNames[item]}
+						</a>
+					))
+				}
+			</nav>
+		</footer>
+	</body>
+</html>

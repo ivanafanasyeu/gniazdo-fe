@@ -1,0 +1,8 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"ignorePatterns": ["openapi.json", "src/lib/api/schema.d.ts", "docs/**"],
+	"useTabs": true,
+	"singleQuote": true,
+	"trailingComma": "all",
+	"sortImports": true
+}
