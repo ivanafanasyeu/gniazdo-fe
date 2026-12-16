@@ -17,8 +17,14 @@ const { name, label, error, hint, ...input } = Astro.props;
 		<input id={name} {name} aria-describedby={hint && `${name}-hint`} {...input} />
 		<slot />
 	</div>
-	{hint && <p id={`${name}-hint`} class="hint">{hint}</p>}
-	<p id={`${name}-error`} class="error" hidden>{error}</p>
+	{hint && (
+		<p id={`${name}-hint`} class="hint">
+			{hint}
+		</p>
+	)}
+	<p id={`${name}-error`} class="error" hidden>
+		{error}
+	</p>
 </div>
 
 <style>

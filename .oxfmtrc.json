@@ -4,5 +4,6 @@
 	"useTabs": true,
 	"singleQuote": true,
 	"trailingComma": "all",
-	"sortImports": true
+	"sortImports": true,
+	"astro": true
 }

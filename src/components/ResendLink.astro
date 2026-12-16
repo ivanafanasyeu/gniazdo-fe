@@ -10,7 +10,9 @@ const t = useTranslations(Astro.props.locale);
 ---
 
 <resend-link>
-	<button type="button" class="outline">{t('verifyEmail.resend')}</button>
+	<button type="button" class="outline">
+		{t('verifyEmail.resend')}
+	</button>
 	<p role="status"></p>
 	<template data-result="sent">{t('verifyEmail.resent')}</template>
 	<template data-result="failed">{t('error.unknown')}</template>
@@ -35,8 +37,7 @@ const t = useTranslations(Astro.props.locale);
 		const button = root.querySelector('button');
 		const status = root.querySelector('p');
 		const text = (result: string) =>
-			root.querySelector<HTMLTemplateElement>(`[data-result=${result}]`)?.content.textContent ??
-			'';
+			root.querySelector<HTMLTemplateElement>(`[data-result=${result}]`)?.content.textContent ?? '';
 
 		button?.addEventListener('click', async () => {
 			button.disabled = true;

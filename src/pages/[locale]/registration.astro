@@ -1,96 +1,74 @@
 ---
-import Field from "@/components/Field.astro";
-import PasswordField from "@/components/PasswordField.astro";
-import { useTranslations } from "@/i18n/index.ts";
-import { isLocale, localizePath } from "@/i18n/locales.ts";
-import Base from "@/layouts/Base.astro";
-import { safeReturnUrl, withReturnUrl } from "@/lib/return-url.ts";
+import Field from '@/components/Field.astro';
+import PasswordField from '@/components/PasswordField.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+import { safeReturnUrl, withReturnUrl } from '@/lib/return-url.ts';
 
 const { locale } = Astro.params;
 if (!isLocale(locale)) return new Response(null, { status: 404 });
 
-const returnUrl = safeReturnUrl(Astro.url.searchParams.get("return_url"));
-if (Astro.locals.user)
-	return Astro.redirect(returnUrl ?? localizePath("/", locale));
+const returnUrl = safeReturnUrl(Astro.url.searchParams.get('return_url'));
+if (Astro.locals.user) return Astro.redirect(returnUrl ?? localizePath('/', locale));
 
 const t = useTranslations(locale);
-const login = withReturnUrl(localizePath("/login", locale), returnUrl);
+const login = withReturnUrl(localizePath('/login', locale), returnUrl);
 ---
 
-<Base
-	title={t("registration.title")}
-	{locale}
-	path={`/registration`}
-	{returnUrl}
->
+<Base title={t('registration.title')} {locale} path={`/registration`} {returnUrl}>
 	<div class="narrow">
-		<h1>{t("registration.title")}</h1>
-		<p class="lead">{t("registration.intro")}</p>
+		<h1>{t('registration.title')}</h1>
+		<p class="lead">{t('registration.intro')}</p>
 		<form
 			class="section"
 			method="post"
 			data-registration
-			data-next={withReturnUrl(
-				localizePath("/check-email", locale),
-				returnUrl,
-			)}
+			data-next={withReturnUrl(localizePath('/check-email', locale), returnUrl)}
 		>
-			<div
-				role="alert"
-				data-variant="warning"
-				data-error="EMAIL_TAKEN"
-				tabindex="-1"
-				hidden
-			>
+			<div role="alert" data-variant="warning" data-error="EMAIL_TAKEN" tabindex="-1" hidden>
 				<p>
-					{t("registration.emailTaken")}{" "}
-					<a href={login}>{t("nav.logIn")}</a>
+					{t('registration.emailTaken')} <a href={login}>{t('nav.logIn')}</a>
 				</p>
 			</div>
-			<div
-				role="alert"
-				data-variant="danger"
-				data-error="UNKNOWN"
-				tabindex="-1"
-				hidden
-			>
-				{t("error.unknown")}
+			<div role="alert" data-variant="danger" data-error="UNKNOWN" tabindex="-1" hidden>
+				{t('error.unknown')}
 			</div>
 			<Field
 				name="email"
 				type="email"
 				autocomplete="email"
-				label={t("field.email")}
-				error={t("error.email")}
+				label={t('field.email')}
+				error={t('error.email')}
 				maxlength={254}
 				required
 			/>
 			<PasswordField {locale} isNew />
-			<button type="submit">{t("registration.submit")}</button>
+			<button type="submit">{t('registration.submit')}</button>
 		</form>
 		<p>
-			{t("registration.haveAccount")} <a href={login}>{t("nav.logIn")}</a>
+			{t('registration.haveAccount')} <a href={login}>{t('nav.logIn')}</a>
 		</p>
 	</div>
 </Base>
 
 <script>
-	import { api } from "@/lib/api/client.ts";
-	import { handleForm } from "@/scripts/form.ts";
+	import { api } from '@/lib/api/client.ts';
+	import { handleForm } from '@/scripts/form.ts';
 
-	const form = document.querySelector<HTMLFormElement>("[data-registration]");
+	const form = document.querySelector<HTMLFormElement>('[data-registration]');
 	if (form) {
 		handleForm(
 			form,
 			(values) =>
-				api.POST("/api/auth/sign-up", {
+				api.POST('/api/auth/sign-up', {
 					body: {
-						email: String(values.get("email")),
-						password: String(values.get("password")),
+						email: String(values.get('email')),
+						password: String(values.get('password')),
 						language: document.documentElement.lang,
 					},
 				}),
-			() => location.assign(form.dataset["next"] ?? "/"),
+			() => location.assign(form.dataset['next'] ?? '/'),
 		);
 	}
 </script>

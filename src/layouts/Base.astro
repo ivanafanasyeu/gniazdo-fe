@@ -2,7 +2,6 @@
 import '@knadh/oat/oat.min.css';
 import '@/styles/tokens.css';
 import '@/styles/global.css';
-
 import { Font } from 'astro:assets';
 
 import { useTranslations } from '@/i18n/index.ts';
@@ -32,25 +31,26 @@ const t = useTranslations(locale);
 		<Font cssVariable="--font-source-serif" />
 	</head>
 	<body>
-		<a class="skip-link" href="#content">{t('site.skipToContent')}</a>
+		<a class="skip-link" href="#content">
+			{t('site.skipToContent')}
+		</a>
 		<header class="container site-header">
 			<a class="site-name" href={localizePath('/', locale)}>
-				<img src="/favicon.svg" alt="" width="32" height="32" />gniazdo
+				<img src="/favicon.svg" alt="" width="32" height="32" />
+				gniazdo
 			</a>
 			<nav class="site-nav" aria-label={t('nav.main')}>
-				{
-					user ? (
-						<button type="button" class="outline" data-log-out={localizePath('/', locale)}>
-							{t('nav.logOut')}
-						</button>
-					) : (
-						path !== '/login' && (
-							<a class="button outline" href={localizePath('/login', locale)}>
-								{t('nav.logIn')}
-							</a>
-						)
+				{user ? (
+					<button type="button" class="outline" data-log-out={localizePath('/', locale)}>
+						{t('nav.logOut')}
+					</button>
+				) : (
+					path !== '/login' && (
+						<a class="button outline" href={localizePath('/login', locale)}>
+							{t('nav.logIn')}
+						</a>
 					)
-				}
+				)}
 			</nav>
 		</header>
 		<main id="content" class="container">
@@ -58,18 +58,16 @@ const t = useTranslations(locale);
 		</main>
 		<footer class="container site-footer">
 			<nav class="languages" aria-label={t('site.language')}>
-				{
-					locales.map((item) => (
-						<a
-							href={withReturnUrl(localizePath(path, item), returnUrl)}
-							lang={item}
-							hreflang={item}
-							aria-current={item === locale ? 'true' : undefined}
-						>
-							{localeNames[item]}
-						</a>
-					))
-				}
+				{locales.map((item) => (
+					<a
+						href={withReturnUrl(localizePath(path, item), returnUrl)}
+						lang={item}
+						hreflang={item}
+						aria-current={item === locale ? 'true' : undefined}
+					>
+						{localeNames[item]}
+					</a>
+				))}
 			</nav>
 		</footer>
 	</body>

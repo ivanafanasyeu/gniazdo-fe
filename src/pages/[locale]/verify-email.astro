@@ -18,54 +18,58 @@ const state = user?.emailVerified ? 'already' : token ? 'working' : 'expired';
 	<div class="narrow" data-verify-email={state}>
 		<section data-state="working" hidden={state !== 'working'}>
 			<h1>{t('verifyEmail.workingTitle')}</h1>
-			<noscript><p>{t('verifyEmail.needsScript')}</p></noscript>
+			<noscript>
+				<p>{t('verifyEmail.needsScript')}</p>
+			</noscript>
 		</section>
 		<section data-state="done" hidden>
 			<h1 tabindex="-1">{t('verifyEmail.doneTitle')}</h1>
 			<p class="lead">{t('verifyEmail.doneText')}</p>
 			<p>
-				{
-					user ? (
-						<a class="button" href={localizePath('/', locale)}>
-							{t('nav.home')}
-						</a>
-					) : (
-						<a class="button" href={localizePath('/login', locale)}>
-							{t('nav.logIn')}
-						</a>
-					)
-				}
+				{user ? (
+					<a class="button" href={localizePath('/', locale)}>
+						{t('nav.home')}
+					</a>
+				) : (
+					<a class="button" href={localizePath('/login', locale)}>
+						{t('nav.logIn')}
+					</a>
+				)}
 			</p>
 		</section>
 		<section data-state="already" hidden={state !== 'already'}>
 			<h1>{t('verifyEmail.alreadyTitle')}</h1>
 			<p class="lead">{t('verifyEmail.alreadyText')}</p>
-			<p><a class="button" href={localizePath('/', locale)}>{t('nav.home')}</a></p>
+			<p>
+				<a class="button" href={localizePath('/', locale)}>
+					{t('nav.home')}
+				</a>
+			</p>
 		</section>
 		<section data-state="expired" hidden={state !== 'expired'}>
 			<h1 tabindex="-1">{t('verifyEmail.expiredTitle')}</h1>
-			{
-				user ? (
-					<Fragment>
-						<p class="lead">{t('verifyEmail.expiredText')}</p>
-						<ResendLink {locale} />
-					</Fragment>
-				) : (
-					<Fragment>
-						<p class="lead">{t('verifyEmail.expiredLogIn')}</p>
-						<p>
-							<a class="button" href={localizePath('/check-email', locale)}>
-								{t('nav.logIn')}
-							</a>
-						</p>
-					</Fragment>
-				)
-			}
+			{user ? (
+				<Fragment>
+					<p class="lead">{t('verifyEmail.expiredText')}</p>
+					<ResendLink {locale} />
+				</Fragment>
+			) : (
+				<Fragment>
+					<p class="lead">{t('verifyEmail.expiredLogIn')}</p>
+					<p>
+						<a class="button" href={localizePath('/check-email', locale)}>
+							{t('nav.logIn')}
+						</a>
+					</p>
+				</Fragment>
+			)}
 		</section>
 		<section data-state="failed" hidden>
 			<h1 tabindex="-1">{t('verifyEmail.failedTitle')}</h1>
 			<p class="lead">{t('error.unknown')}</p>
-			<button type="button" data-retry>{t('verifyEmail.retry')}</button>
+			<button type="button" data-retry>
+				{t('verifyEmail.retry')}
+			</button>
 		</section>
 	</div>
 </Base>

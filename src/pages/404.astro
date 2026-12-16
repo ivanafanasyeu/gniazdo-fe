@@ -10,5 +10,7 @@ const t = useTranslations(locale);
 
 <Base title={t('notFound.title')} {locale} path="/">
 	<h1>{t('notFound.title')}</h1>
-	<p><a href={localizePath('/', locale)}>{t('notFound.home')}</a></p>
+	<p>
+		<a href={localizePath('/', locale)}>{t('notFound.home')}</a>
+	</p>
 </Base>
