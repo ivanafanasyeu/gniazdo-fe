@@ -37,10 +37,14 @@ jobs:
           git init --object-format=sha256 "$RUNNER_TEMP/gniazdo-be"
           cd "$RUNNER_TEMP/gniazdo-be"
           git fetch https://github.com/ivanafanasyeu/gniazdo-be.git main
-          git checkout --detach "$(cat "$GITHUB_WORKSPACE/e2e/stack/backend-version")"
+          git checkout --detach FETCH_HEAD
+          git log -1 --format='gniazdo-be %H %s'
           echo "GNIAZDO_BE_PATH=$PWD" >> "$GITHUB_ENV"
-      - name: openapi.json matches that gniazdo-be
-        run: diff "$GNIAZDO_BE_PATH/openapi.json" openapi.json
+      # Only a warning: a backend change must not fail every open PR here. The e2e tests catch real breakage.
+      - name: openapi.json is up to date with gniazdo-be
+        run: |
+          diff "$GNIAZDO_BE_PATH/openapi.json" openapi.json ||
+            echo "::warning file=openapi.json::Differs from gniazdo-be main. Run pnpm api:sync."
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - run: pnpm test:perf

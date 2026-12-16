@@ -42,7 +42,7 @@ pnpm e2e:down
 
 Mails sent during the tests: http://localhost:8929.
 
-CI uses the gniazdo-be commit in `e2e/stack/backend-version`, and fails if our `openapi.json` differs from it. After `pnpm api:sync`, put the new commit there.
+CI tests against the latest gniazdo-be `main` and prints its commit in the log. If our `openapi.json` differs, CI only warns: run `pnpm api:sync`. A page that needs a backend change passes CI once that change is in gniazdo-be `main`.
 
 ## Performance budget
 
