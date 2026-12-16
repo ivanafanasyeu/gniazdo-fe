@@ -182,7 +182,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a building */
+        /** Get a building with its scores */
         get: operations["getBuilding"];
         put?: never;
         post?: never;
@@ -369,6 +369,70 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            scores: components["schemas"]["Scores"];
+        };
+        Scores: {
+            /** @description Published reviews */
+            reviewCount: number;
+            /** @description Average of the category averages, 1 decimal. null: no reviews */
+            overall: number | null;
+            ratings: {
+                /** @description null: nobody has rated it */
+                noiseOutside: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                noiseInside: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                comfort: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                payments: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                utilitiesServices: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                managingCompany: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                parking: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                neighbours: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                facilities: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                temperature: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                transport: {
+                    average: number;
+                    count: number;
+                } | null;
+            };
         };
         CreateReviewRequest: {
             building: {
@@ -421,6 +485,12 @@ export interface components {
             id: string;
             /** Format: uuid */
             buildingId: string;
+            building: {
+                /** Format: uuid */
+                id: string;
+                address: string;
+                city: string | null;
+            };
             /** @enum {string} */
             residentType: "tenant" | "owner";
             /** @example 2024-03 */

@@ -6,55 +6,15 @@ When a gap is closed: run `pnpm api:sync`, turn its `test.fixme` into a test ([t
 
 ## Blocks a main flow
 
-### G1. Address search. Do this first
-
-Nobody can find a building or choose an address, so "leave a review" and "check a building" don't work from start to finish. Blocks address search, home and browse. Planned in gniazdo-be (`docs/architecture.md`, "Address search").
-
-```
-GET /api/search?q=przykladowa 12&country=PL        public
-200 { items: [
-  { address, building: { id }, reviewCount },                              already in gniazdo
-  { address, building: { source: "osm", externalId, location } }           not yet
-] }
-400 VALIDATION_FAILED · 503 address lookup unavailable
-```
-
-`building` can be sent to `POST /api/reviews` unchanged. Polish letters should be optional ("zlota" finds "Złota"): today's `to_tsvector('simple', …)` index doesn't do that, and it matches whole words only, so it can't suggest while typing.
-
-### G2. A building without reviews has no page
-
-A building is stored with its first review, so `/buildings/:id` can't exist before that. The "no reviews yet" screen appears only after the last review is deleted. No new endpoint needed: a G1 result without an id says "no reviews yet" itself and links to the review form.
-
-### G3. Address of a chosen new building
-
-The review form opens as `/reviews/create?…` with an OSM reference, often after a login. It must show the address, and can't take it from the URL, because anyone could write anything there.
-
-```
-GET /api/buildings/lookup?source=osm&externalId=W123&lat=&lng=        public
-200 { id: uuid | null, address, city, countryCode }
-400 BUILDING_NOT_RECOGNISED, COUNTRY_NOT_SUPPORTED · 503
-```
-
-`BuildingsService.resolve` already does most of this.
-
-### G4. Scores and number of reviews (Q14)
-
-The building page can't show a score. Proposal: plain averages of published reviews, calculated when read. The overall score is the average of the category averages. Added to `GET /api/buildings/:id`:
-
-```
-scores: { reviewCount, overall: 3.6 | null, ratings: { noiseOutside: { average, count } | null, … } }
-```
-
 ### G5. Buildings by city or map area
 
-Blocks browse and map. Two ways to ask: by city (list, sorted, with a cursor) and by map rectangle (id, location, overall score, and a limit or grouping when zoomed out). Buildings without reviews can't be shown in grey, because they aren't stored (G2).
+Blocks browse and map. Two ways to ask: by city (list, sorted, with a cursor) and by map rectangle (id, location, overall score, and a limit or grouping when zoomed out). Buildings without reviews can't be shown in grey, because they aren't stored (G2)
 
 ## Wrong or awkward, not blocking
 
 | # | Gap | Until then |
 | --- | --- | --- |
 | G6 | The verification email is only in English and links to `/verify-email` without a language. Proposal: use the account's `language` for both | The site redirects to the account's language when signed in, otherwise to English |
-| G7 | `GET /api/me/reviews` and `GET /api/reviews/:id` have no address, only `buildingId` | One more request per building |
 | G8 | Developer and managing company can't be entered (Q19), so they're always empty | Rows hidden |
 | G9 | The language of an account can't be changed | Language is only a site setting |
 | G10 | The public Photon server allows one request per second. Address suggestions need more | They will often fail in development. Tests use a fake |
