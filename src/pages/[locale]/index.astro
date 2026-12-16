@@ -1,10 +1,10 @@
 ---
 import { useTranslations } from '@/i18n/index.ts';
-import { localeFromParam } from '@/i18n/locales.ts';
+import { isLocale } from '@/i18n/locales.ts';
 import Base from '@/layouts/Base.astro';
 
-const locale = localeFromParam(Astro.params.locale);
-if (!locale) return new Response(null, { status: 404 });
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
 
 const t = useTranslations(locale);
 ---

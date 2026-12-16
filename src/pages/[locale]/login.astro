@@ -1,0 +1,84 @@
+---
+import Field from "@/components/Field.astro";
+import PasswordField from "@/components/PasswordField.astro";
+import { useTranslations } from "@/i18n/index.ts";
+import { isLocale, localizePath } from "@/i18n/locales.ts";
+import Base from "@/layouts/Base.astro";
+import { safeReturnUrl, withReturnUrl } from "@/lib/return-url.ts";
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const returnUrl = safeReturnUrl(Astro.url.searchParams.get("return_url"));
+const next = returnUrl ?? localizePath("/", locale);
+if (Astro.locals.user) return Astro.redirect(next);
+
+const t = useTranslations(locale);
+---
+
+<Base title={t("login.title")} {locale} path="/login" {returnUrl}>
+	<div class="narrow">
+		<h1>{t("login.title")}</h1>
+		<form class="section" method="post" data-login data-next={next}>
+			<div
+				role="alert"
+				data-variant="danger"
+				data-error="INVALID_CREDENTIALS"
+				tabindex="-1"
+				hidden
+			>
+				{t("login.wrong")}
+			</div>
+			<div
+				role="alert"
+				data-variant="danger"
+				data-error="UNKNOWN"
+				tabindex="-1"
+				hidden
+			>
+				{t("error.unknown")}
+			</div>
+			<Field
+				name="email"
+				type="email"
+				autocomplete="email"
+				label={t("field.email")}
+				error={t("error.email")}
+				required
+			/>
+			<PasswordField {locale} />
+			<button type="submit">{t("login.submit")}</button>
+		</form>
+		<p>
+			{t("login.noAccount")}{" "}
+			<a
+				href={withReturnUrl(
+					localizePath("/registration", locale),
+					returnUrl,
+				)}
+			>
+				{t("login.toRegistration")}
+			</a>
+		</p>
+	</div>
+</Base>
+
+<script>
+	import { api } from "@/lib/api/client.ts";
+	import { handleForm } from "@/scripts/form.ts";
+
+	const form = document.querySelector<HTMLFormElement>("[data-login]");
+	if (form) {
+		handleForm(
+			form,
+			(values) =>
+				api.POST("/api/auth/sign-in", {
+					body: {
+						email: String(values.get("email")),
+						password: String(values.get("password")),
+					},
+				}),
+			() => location.assign(form.dataset["next"] ?? "/"),
+		);
+	}
+</script>

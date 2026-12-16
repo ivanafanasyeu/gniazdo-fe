@@ -1,0 +1,65 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+interface Props extends Omit<HTMLAttributes<'input'>, 'id' | 'name'> {
+	name: string;
+	label: string;
+	error: string;
+	hint?: string;
+}
+
+const { name, label, error, hint, ...input } = Astro.props;
+---
+
+<div class="field">
+	<label for={name}>{label}</label>
+	<div class="control">
+		<input id={name} {name} aria-describedby={hint && `${name}-hint`} {...input} />
+		<slot />
+	</div>
+	{hint && <p id={`${name}-hint`} class="hint">{hint}</p>}
+	<p id={`${name}-error`} class="error" hidden>{error}</p>
+</div>
+
+<style>
+	.field {
+		display: grid;
+		gap: var(--space-2);
+		margin-block-end: var(--space-5);
+	}
+
+	label {
+		font-weight: 600;
+	}
+
+	.control {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	input {
+		flex: 1;
+		min-inline-size: 0;
+		min-block-size: 3rem;
+		margin: 0;
+		background: var(--input-background);
+	}
+
+	input[aria-invalid='true'] {
+		border: 2px solid var(--danger);
+	}
+
+	p {
+		margin: 0;
+		font-size: var(--text-8);
+	}
+
+	.hint {
+		color: var(--muted-foreground);
+	}
+
+	.error {
+		color: var(--danger);
+		font-weight: 600;
+	}
+</style>

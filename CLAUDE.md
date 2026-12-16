@@ -7,14 +7,15 @@ Domain and content rules: @../gniazdo-be/CONTEXT.md
 ## Commands
 
 - `pnpm dev` (http://localhost:4321; `/api` is proxied to gniazdo-be on :3000)
-- `pnpm typecheck` · `pnpm lint` · `pnpm fmt` · `pnpm test` · `pnpm test:e2e` · `pnpm build`
+- `pnpm typecheck` · `pnpm lint` · `pnpm fmt` · `pnpm test` · `pnpm test:e2e` (needs Docker) · `pnpm test:e2e:main` · `pnpm test:perf` · `pnpm build`
 - `pnpm api:sync` after the backend contract changes: copies `openapi.json` and regenerates the types
 - A task is done only when typecheck, lint and tests pass. Hooks run format, lint and security patterns after each edit, and typecheck + unit tests when you stop.
 
 ## Where things are
 
 - `docs/screens.md`, `docs/routes.md`, `docs/user-flow.md`, `docs/UI_references/` — screens to design, pages, flows, mocks
-- `src/pages/[...locale]/` — pages; `src/i18n/` — languages; `src/lib/api/` — API clients; `src/styles/tokens.css` — design tokens, explained in `docs/design.md`
+- `src/pages/[locale]/` — pages; `src/i18n/` — languages; `src/lib/api/` — API clients; `src/styles/tokens.css` — design tokens, explained in `docs/design.md`
+- `docs/testing.md`, `docs/backend-gaps.md` — how pages are built and tested; what the backend lacks
 - `../gniazdo-be/docs/` — product, architecture, data model, compliance, decisions. The source of truth: link to it, don't copy it. Don't edit gniazdo-be from here.
 - `SECURITY.md` — all security checks
 
@@ -22,7 +23,7 @@ Domain and content rules: @../gniazdo-be/CONTEXT.md
 
 - **UI: [Oat](https://oat.ink)** (`@knadh/oat`) with semantic HTML. Theme it through `tokens.css`. No Tailwind or other UI library.
 - **React only where necessary:** try HTML, then Oat, then a small custom element. If none is reasonable, say why and ask before adding it.
-- **Languages:** `pl` (no URL prefix), `en`, `uk`, `be`. No text in components: use `useTranslations`. `pl.ts` defines the keys. Links go through `localizePath`.
+- **Languages:** `en` (default), `pl`, `uk`, `be`. Every address has its language (`/en/login`); one without is redirected to the account's language or English. No text in components: use `useTranslations`. `en.ts` defines the keys. Links go through `localizePath`.
 - **API:** use `createServerApi(Astro.request)` in pages and `api` in browser code. Never hand-write API types or edit `schema.d.ts`. Branch on the error `code`, never on `message`.
 - **Mocks are for style only.** Where a mock shows data the API doesn't have (photos, reviewer names, review titles, "Overall"), follow the API.
 - **TypeScript stays on 5.x** until `openapi-typescript` and `@astrojs/check` support newer versions.
@@ -41,7 +42,9 @@ Domain and content rules: @../gniazdo-be/CONTEXT.md
 
 ## Working rules
 
+- **Test first** (`docs/testing.md`): write the e2e test of the user flow, see it fail, then build the page. e2e tests use the real backend. Main flows are tagged `@main` and must pass before a page is done.
+- Backend gaps go into `docs/backend-gaps.md`; don't work around them silently.
 - Plan first for anything that adds a dependency (say why it's needed) or touches several features.
 - If code and a doc disagree, stop and ask. If a change alters what a doc describes, update the doc in the same change.
 - Accessibility: keyboard use, labels and WCAG AA contrast; e2e tests run axe. Never show a rating by colour alone.
-- Comments explain only what the code can't: a constraint, a security or GDPR reason, a link to a doc.
+- No obvious comments. Never repeat what a name, a type or the code says, and no section dividers. Write one only for what the code can't show: a constraint, a security or GDPR reason. If unsure, leave it out.

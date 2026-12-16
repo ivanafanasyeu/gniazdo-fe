@@ -158,6 +158,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/buildings/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the address of a search suggestion */
+        get: operations["lookupBuilding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/buildings/{id}": {
         parameters: {
             query?: never;
@@ -165,7 +182,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a building */
+        /** Get a building with its scores */
         get: operations["getBuilding"];
         put?: never;
         post?: never;
@@ -245,6 +262,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest buildings for an address, while it is typed */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -303,6 +337,17 @@ export interface components {
         PasswordConfirmationRequest: {
             password: string;
         };
+        BuildingLookup: {
+            /**
+             * Format: uuid
+             * @description null: no reviews yet, so not in gniazdo
+             */
+            id: string | null;
+            address: string;
+            city: string | null;
+            /** @description ISO 3166-1 alpha-2 */
+            countryCode: string;
+        };
         Building: {
             /** Format: uuid */
             id: string;
@@ -324,6 +369,70 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            scores: components["schemas"]["Scores"];
+        };
+        Scores: {
+            /** @description Published reviews */
+            reviewCount: number;
+            /** @description Average of the category averages, 1 decimal. null: no reviews */
+            overall: number | null;
+            ratings: {
+                /** @description null: nobody has rated it */
+                noiseOutside: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                noiseInside: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                comfort: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                payments: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                utilitiesServices: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                managingCompany: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                parking: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                neighbours: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                facilities: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                temperature: {
+                    average: number;
+                    count: number;
+                } | null;
+                /** @description null: nobody has rated it */
+                transport: {
+                    average: number;
+                    count: number;
+                } | null;
+            };
         };
         CreateReviewRequest: {
             building: {
@@ -376,6 +485,12 @@ export interface components {
             id: string;
             /** Format: uuid */
             buildingId: string;
+            building: {
+                /** Format: uuid */
+                id: string;
+                address: string;
+                city: string | null;
+            };
             /** @enum {string} */
             residentType: "tenant" | "owner";
             /** @example 2024-03 */
@@ -451,6 +566,32 @@ export interface components {
             items: components["schemas"]["Review"][];
             /** @description null: last page */
             nextCursor: string | null;
+        };
+        SearchResults: {
+            items: {
+                address: string;
+                /** @description Without an `id` it has no reviews yet. `POST /api/reviews` takes it as is. */
+                building: {
+                    /** Format: uuid */
+                    id: string;
+                } | {
+                    /** @enum {string} */
+                    source: "osm";
+                    /**
+                     * @description OSM type and id
+                     * @example W33068248
+                     */
+                    externalId: string;
+                    location: {
+                        lat: number;
+                        lng: number;
+                    };
+                };
+                /** @description Published reviews */
+                reviewCount: number;
+            }[];
+            /** @description The address lookup is unavailable: only buildings already in gniazdo */
+            incomplete: boolean;
         };
     };
     responses: never;
@@ -838,6 +979,50 @@ export interface operations {
             };
         };
     };
+    lookupBuilding: {
+        parameters: {
+            query: {
+                source: "osm";
+                /** @description OSM type and id */
+                externalId: string;
+                lat: number;
+                lng: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The address */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildingLookup"];
+                };
+            };
+            /** @description VALIDATION_FAILED, BUILDING_NOT_RECOGNISED or COUNTRY_NOT_SUPPORTED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The address lookup is unavailable; try again later */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getBuilding: {
         parameters: {
             query?: never;
@@ -1178,6 +1363,48 @@ export interface operations {
             };
             /** @description BUILDING_NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query: {
+                /** @description Accents are optional */
+                q: string;
+                country?: "PL";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 10, best first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The address lookup is unavailable and gniazdo has no match; try again later */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
