@@ -1,0 +1,28 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import type { Locale } from '@/i18n/locales.ts';
+import type { ReviewError } from '@/lib/review-form.ts';
+
+interface Props {
+	errors: ReviewError[];
+	locale: Locale;
+}
+
+const { errors, locale } = Astro.props;
+const t = useTranslations(locale);
+---
+
+{errors.map((error) => (
+	<p id={`error-${error}`} data-error={error} hidden>
+		{t(`reviewForm.error.${error}`)}
+	</p>
+))}
+
+<style>
+	p {
+		margin: 0;
+		font-size: var(--text-7);
+		font-weight: 600;
+		color: var(--danger);
+	}
+</style>

@@ -1,0 +1,36 @@
+---
+import Message from '@/components/Message.astro';
+import ReviewForm from '@/components/ReviewForm.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import { found } from '@/lib/api/found.ts';
+import { createServerApi } from '@/lib/api/server.ts';
+import { withReturnUrl } from '@/lib/return-url.ts';
+
+const { locale, id = '' } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+if (!Astro.locals.user) {
+	return Astro.redirect(withReturnUrl(localizePath('/login', locale), Astro.url.pathname));
+}
+
+const t = useTranslations(locale);
+const review = found(
+	await createServerApi(Astro.request).GET('/api/reviews/{id}', { params: { path: { id } } }),
+);
+const mine = review?.isMine ? review : undefined;
+if (mine?.status === 'removed') {
+	return Astro.redirect(localizePath(`/reviews/${mine.id}`, locale));
+}
+if (!mine) Astro.response.status = 404;
+---
+
+{mine ? (
+	<ReviewForm
+		building={{ id: mine.building.id }}
+		address={mine.building.address}
+		review={mine}
+		{locale}
+	/>
+) : (
+	<Message title={t('review.missingTitle')} text={t('review.missingText')} {locale} path="/" />
+)}

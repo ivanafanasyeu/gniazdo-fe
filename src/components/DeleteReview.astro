@@ -1,0 +1,93 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import type { Locale } from '@/i18n/locales.ts';
+
+interface Props {
+	id: string;
+	next: string;
+	/** Names the review where the page has several. */
+	address?: string;
+	locale: Locale;
+}
+
+const { id, next, address, locale } = Astro.props;
+const t = useTranslations(locale);
+const titleId = `delete-title-${id}`;
+---
+
+<delete-review data-id={id} data-next={next}>
+	<button
+		type="button"
+		class="outline"
+		data-variant="danger"
+		aria-label={address && `${t('review.delete')}: ${address}`}
+		data-open
+	>
+		{t('review.delete')}
+	</button>
+	<dialog aria-labelledby={titleId}>
+		<header>
+			<h2 id={titleId}>{t('review.deleteTitle')}</h2>
+			{address && (
+				<p>
+					<strong lang="pl">{address}</strong>
+				</p>
+			)}
+			<p>{t('review.deleteText')}</p>
+		</header>
+		<div>
+			<div role="alert" data-variant="danger" hidden>
+				{t('error.unknown')}
+			</div>
+		</div>
+		<footer>
+			<button type="button" class="outline" data-cancel>
+				{t('reviewForm.cancel')}
+			</button>
+			<button type="button" data-variant="danger" data-confirm>
+				{t('review.deleteConfirm')}
+			</button>
+		</footer>
+	</dialog>
+</delete-review>
+
+<script>
+	import { api } from '@/lib/api/client.ts';
+
+	for (const root of document.querySelectorAll<HTMLElement>('delete-review')) {
+		const dialog = root.querySelector('dialog');
+		const alert = root.querySelector<HTMLElement>('[role=alert]');
+		const confirm = root.querySelector<HTMLButtonElement>('[data-confirm]');
+		const { id = '', next = '/' } = root.dataset;
+
+		root.querySelector('[data-open]')?.addEventListener('click', () => {
+			if (alert) alert.hidden = true;
+			dialog?.showModal();
+		});
+		root.querySelector('[data-cancel]')?.addEventListener('click', () => dialog?.close());
+		confirm?.addEventListener('click', async () => {
+			confirm.disabled = true;
+			try {
+				const { response } = await api.DELETE('/api/reviews/{id}', { params: { path: { id } } });
+				// 404: already deleted in another tab.
+				if (response.ok || response.status === 404) return location.assign(next);
+				if (response.status === 401) return location.reload();
+			} catch {
+				// Shown below.
+			}
+			if (alert) alert.hidden = false;
+			confirm.disabled = false;
+		});
+	}
+</script>
+
+<style>
+	h2,
+	p {
+		margin: 0;
+	}
+
+	footer {
+		flex-wrap: wrap;
+	}
+</style>

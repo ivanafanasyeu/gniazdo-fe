@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 import { useTranslations } from '../src/i18n/index.ts';
-import { createReview, deletionLink, signUp } from './support/backend.ts';
+import { deletionLink, newBuilding, postReview, signUp } from './support/backend.ts';
 import { expectAccessible } from './support/checks.ts';
 
 const t = useTranslations('en');
 
 test('M5 delete the account with its reviews', { tag: '@main' }, async ({ page }) => {
 	const { email, password } = await signUp(page.request, { verified: true });
-	const review = await createReview(page.request);
+	const review = await postReview(page.request, { building: newBuilding() });
 
 	await page.goto('/en');
 	await page.getByRole('link', { name: t('nav.account'), exact: true }).click();

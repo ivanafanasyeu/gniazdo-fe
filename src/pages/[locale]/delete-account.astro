@@ -14,7 +14,7 @@ const state = deleted ? 'deleted' : searchParams.get('token') ? 'confirm' : 'exp
 const t = useTranslations(locale);
 ---
 
-<Base title={t('deleteAccount.title')} {locale} path="/delete-account" {search}>
+<Base title={t('deleteAccount.title')} {locale} path={`/delete-account${search}`}>
 	<div class="narrow">
 		{state === 'deleted' && (
 			<section>

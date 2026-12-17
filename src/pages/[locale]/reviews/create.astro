@@ -1,0 +1,100 @@
+---
+import Message from '@/components/Message.astro';
+import ReviewForm from '@/components/ReviewForm.astro';
+import SearchView from '@/components/SearchView.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import { found } from '@/lib/api/found.ts';
+import { createServerApi } from '@/lib/api/server.ts';
+import { withReturnUrl } from '@/lib/return-url.ts';
+import { readReference, searchBuildings } from '@/lib/search.ts';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+if (!Astro.locals.user) {
+	const here = Astro.url.pathname + Astro.url.search;
+	return Astro.redirect(withReturnUrl(localizePath('/login', locale), here));
+}
+
+const t = useTranslations(locale);
+const api = createServerApi(Astro.request);
+const { searchParams } = Astro.url;
+const id = searchParams.get('building');
+const reference = readReference(searchParams);
+const choosing = id === null && !searchParams.has('externalId');
+const query = searchParams.get('q') ?? '';
+
+const search = choosing
+	? await searchBuildings((q) => api.GET('/api/search', { params: { query: { q } } }), query)
+	: undefined;
+
+const [known, mine] = id
+	? await Promise.all([
+			api.GET('/api/buildings/{id}', { params: { path: { id } } }).then(found),
+			api.GET('/api/me/reviews').then(found),
+		])
+	: [];
+const existing = known && mine?.find(({ buildingId }) => buildingId === known.id);
+
+const lookup =
+	!id && reference
+		? await api.GET('/api/buildings/lookup', {
+				params: {
+					query: {
+						source: reference.source,
+						externalId: reference.externalId,
+						...reference.location,
+					},
+				},
+			})
+		: undefined;
+const unavailable = lookup?.response.status === 503;
+const address = lookup && !unavailable ? found(lookup) : undefined;
+if (address?.id) {
+	return Astro.redirect(localizePath(`/reviews/create?building=${address.id}`, locale));
+}
+
+const building = known
+	? { ref: { id: known.id }, address: known.address }
+	: reference && address && { ref: reference, address: address.address };
+if (unavailable) Astro.response.status = 503;
+else if (!choosing && !building) Astro.response.status = 404;
+const here = `/reviews/create${Astro.url.search}` as const;
+---
+
+{search ? (
+	<SearchView
+		title={t('review.add')}
+		intro={t('reviewForm.findBuilding')}
+		{locale}
+		path="/reviews/create"
+		{query}
+		{search}
+		toReview
+	/>
+) : unavailable ? (
+	<Message
+		title={t('search.unavailable')}
+		{locale}
+		path={here}
+		link={{ href: localizePath(here, locale), text: t('verifyEmail.retry') }}
+	/>
+) : !building ? (
+	<Message
+		title={t('building.missingTitle')}
+		text={t('building.missingText')}
+		{locale}
+		path="/"
+		link={{ href: localizePath('/reviews/create', locale), text: t('search.title') }}
+	/>
+) : existing ? (
+	<Message
+		title={t('reviewForm.existsTitle')}
+		text={t('reviewForm.existsText')}
+		{locale}
+		path={here}
+		link={{ href: localizePath(`/reviews/${existing.id}/edit`, locale), text: t('review.edit') }}
+	/>
+) : (
+	<ReviewForm building={building.ref} address={building.address} {locale} />
+)}

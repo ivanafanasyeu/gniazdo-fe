@@ -1,0 +1,112 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import { type Locale, localizePath } from '@/i18n/locales.ts';
+import type { components } from '@/lib/api/schema.d.ts';
+import { formatDay, formatFloor, formatPeriod } from '@/lib/format.ts';
+import { ratingKeys, ratingLevel } from '@/lib/ratings.ts';
+
+interface Props {
+	review: components['schemas']['Review'];
+	locale: Locale;
+	withLink?: boolean;
+}
+
+const { review, locale, withLink = false } = Astro.props;
+const t = useTranslations(locale);
+
+const details = [
+	formatPeriod(review.livedFrom, review.livedTo, locale),
+	formatFloor(review.floor, locale),
+	review.position.map((side) => t(`side.${side}`)).join(', '),
+];
+const ratings = ratingKeys.flatMap((key) => {
+	const value = review.ratings[key];
+	return value === null ? [] : [{ key, value }];
+});
+---
+
+<article class="section review">
+	<p class="resident">
+		<span class="badge" data-variant="secondary">
+			{t(`review.${review.residentType}`)}
+		</span>
+		<span class="details">{details.filter(Boolean).join(' · ')}</span>
+	</p>
+	{review.description && <p class="description">{review.description}</p>}
+	<dl>
+		{ratings.map(({ key, value }) => (
+			<div>
+				<dt>{t(`rating.${key}`)}</dt>
+				<dd class={`rating-${ratingLevel(value)}`}>{value}/5</dd>
+			</div>
+		))}
+	</dl>
+	<p class="added">
+		<span>
+			{t('review.added')}{' '}
+			<time datetime={review.createdAt}>{formatDay(review.createdAt, locale)}</time>
+		</span>
+		{withLink && <a href={localizePath(`/reviews/${review.id}`, locale)}>{t('review.link')}</a>}
+	</p>
+</article>
+
+<style>
+	.review {
+		margin: 0;
+	}
+
+	.resident,
+	.added {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1) var(--space-3);
+		margin: 0;
+	}
+
+	.details,
+	.added,
+	dt {
+		color: var(--muted-foreground);
+	}
+
+	.details,
+	.added {
+		font-size: var(--text-7);
+	}
+
+	.description {
+		max-inline-size: 65ch;
+		margin-block: var(--space-3) 0;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+		column-gap: var(--space-6);
+		margin-block: var(--space-3);
+	}
+
+	dl div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-block: var(--space-2);
+		border-block-end: 1px dashed var(--input);
+	}
+
+	dt {
+		font-weight: normal;
+	}
+
+	dd {
+		margin: 0;
+		font-weight: 600;
+	}
+
+	.added {
+		justify-content: space-between;
+	}
+</style>

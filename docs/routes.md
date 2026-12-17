@@ -9,10 +9,10 @@ Mostly server-rendered pages built from the URL; account pages are interactive.
 | Route | Purpose |
 | --- | --- |
 | `/` | Home |
-| `/browse` | Search and browse buildings |
+| `/browse?q=` | Search by address. There is no list of buildings; a map comes later (G5) |
 | `/buildings/:id` | Building: info, aggregate scores, its reviews (slug later, e.g. `/buildings/<id>-warszawa-zlota-44`) |
 | `/reviews/:id` | Single review permalink (share, report) |
-| `/reviews/create?building=` | Create review (building may not exist yet — created on submit) |
+| `/reviews/create` | Create review: first the address search (`?q=`), then the form for a building we know (`?building=`) or a new one (`?source=osm&externalId=&lat=&lng=`, checked by the backend) |
 | `/reviews/:id/edit` | Edit review |
 | `/about` | About |
 | `/contact` | Contact |

@@ -43,9 +43,29 @@ h3 {
 
 .site-nav {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--space-4);
+	gap: var(--space-2) var(--space-5);
 	margin-inline-start: auto;
+}
+
+.site-nav a:not(.button) {
+	padding-block: var(--space-2);
+	color: var(--foreground);
+}
+
+.site-nav a:not(.button):is(:hover, [aria-current]) {
+	text-decoration: underline;
+	text-decoration-color: var(--primary);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.4em;
+}
+
+@media (max-width: 40rem) {
+	.site-nav {
+		flex-basis: 100%;
+		justify-content: space-between;
+	}
 }
 
 .narrow {
@@ -112,4 +132,24 @@ ul.rows {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-4);
+}
+
+.rating-good {
+	color: var(--rating-good);
+}
+
+.rating-mid {
+	color: var(--rating-mid);
+}
+
+.rating-low {
+	color: var(--rating-low);
+}
+
+/* Required by OpenStreetMap's licence wherever its addresses are shown. */
+.attribution {
+	flex-basis: 100%;
+	margin: 0;
+	font-size: var(--text-7);
+	color: var(--muted-foreground);
 }

@@ -12,10 +12,9 @@ const tabs = [
 interface Props {
 	locale: Locale;
 	path: (typeof tabs)[number]['path'];
-	loadFailed?: boolean;
 }
 
-const { locale, path, loadFailed = false } = Astro.props;
+const { locale, path } = Astro.props;
 const t = useTranslations(locale);
 const current = tabs.find((tab) => tab.path === path) ?? tabs[0];
 ---
@@ -33,13 +32,7 @@ const current = tabs.find((tab) => tab.path === path) ?? tabs[0];
 				</a>
 			))}
 		</nav>
-		{loadFailed ? (
-			<div role="alert" data-variant="danger">
-				{t('account.loadFailed')}
-			</div>
-		) : (
-			<slot />
-		)}
+		<slot />
 	</div>
 </Base>
 

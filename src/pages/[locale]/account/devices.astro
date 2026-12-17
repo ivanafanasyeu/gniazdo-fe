@@ -3,7 +3,9 @@ import ActionError from '@/components/ActionError.astro';
 import { useTranslations } from '@/i18n/index.ts';
 import { isLocale, localizePath } from '@/i18n/locales.ts';
 import Account from '@/layouts/Account.astro';
+import { found } from '@/lib/api/found.ts';
 import { createServerApi } from '@/lib/api/server.ts';
+import { formatDay } from '@/lib/format.ts';
 import { withReturnUrl } from '@/lib/return-url.ts';
 import { describeBrowser } from '@/lib/user-agent.ts';
 
@@ -15,28 +17,21 @@ if (!Astro.locals.user) {
 	return Astro.redirect(withReturnUrl(localizePath('/login', locale), localizePath(path, locale)));
 }
 
-const { data: sessions } = await createServerApi(Astro.request)
-	.GET('/api/auth/sessions')
-	.catch(() => ({ data: undefined }));
-if (!sessions) Astro.response.status = 502;
+const sessions = found(await createServerApi(Astro.request).GET('/api/auth/sessions')) ?? [];
 
 const t = useTranslations(locale);
-const day = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
-	dateStyle: 'long',
-	timeZone: 'Europe/Warsaw',
-});
-const devices = sessions?.map((session) => ({
+const devices = sessions.map((session) => ({
 	...session,
 	name: describeBrowser(session.userAgent) ?? t('devices.unknown'),
-	lastActive: day.format(new Date(session.lastActiveAt)),
+	lastActive: formatDay(session.lastActiveAt, locale),
 }));
 ---
 
-<Account {locale} {path} loadFailed={!devices}>
+<Account {locale} {path}>
 	<p>{t('devices.intro')}</p>
 	<ActionError {locale} />
 	<ul class="section rows">
-		{devices?.map(({ id, name, current, lastActive, lastActiveAt }) => (
+		{devices.map(({ id, name, current, lastActive, lastActiveAt }) => (
 			<li>
 				<div>
 					<strong>{name}</strong>

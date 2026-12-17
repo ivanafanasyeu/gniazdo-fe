@@ -1,14 +1,14 @@
 # gniazdo-fe — what's missing in the backend
 
-Where the screens and gniazdo-be don't fit, checked on 2026-12-15 against gniazdo-be `15bb1e9`. Only notes: nothing here is built or agreed in gniazdo-be. The shapes are proposals; once an endpoint exists, `openapi.json` is the truth.
+Where the screens and gniazdo-be don't fit, checked on 2026-12-15 against gniazdo-be `15bb1e9`; G1–G4 and G7 were closed by 2026-12-16. Only notes: nothing here is built or agreed in gniazdo-be. The shapes are proposals; once an endpoint exists, `openapi.json` is the truth.
 
 When a gap is closed: run `pnpm api:sync`, turn its `test.fixme` into a test ([testing.md](testing.md)), and remove it from this page.
 
 ## Blocks a main flow
 
-### G5. Buildings by city or map area
+### G5. Buildings by map area
 
-Blocks browse and map. Two ways to ask: by city (list, sorted, with a cursor) and by map rectangle (id, location, overall score, and a limit or grouping when zoomed out). Buildings without reviews can't be shown in grey, because they aren't stored (G2)
+Blocks only the map, which is for later. Ask by map rectangle: id, location, overall score, and a limit or grouping when zoomed out. A list by city isn't needed: people search by street. Buildings without reviews can't be shown in grey, because a building is stored with its first review.
 
 ## Wrong or awkward, not blocking
 
@@ -38,4 +38,4 @@ Decided on 2026-12-15. The API stays as it is: no author in responses, only `isM
 - An account nickname would link a person's reviews and reveal everywhere they lived.
 - A report points to a review. A moderator reaches the author through `reviews.user_id`, which is never public.
 - A name doesn't prove that someone lived there. Only the residence check does (after the MVP).
-- The month, floor and side stay public, so the review form must say that neighbours may recognise the author.
+- The month, floor and side stay public, so the review form says that neighbours may recognise the author.

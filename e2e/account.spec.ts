@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { useTranslations } from '../src/i18n/index.ts';
 import { locales, localizePath } from '../src/i18n/locales.ts';
-import { createReview, deletionLink, signUp } from './support/backend.ts';
+import { deletionLink, newBuilding, postReview, signUp } from './support/backend.ts';
 import { collectErrors, expectAccessible } from './support/checks.ts';
 
 const t = useTranslations('en');
@@ -21,7 +21,7 @@ for (const locale of locales) {
 		page,
 	}) => {
 		await signUp(page.request, { verified: true });
-		await createReview(page.request);
+		await postReview(page.request, { building: newBuilding() });
 		const errors = collectErrors(page);
 		for (const path of paths) {
 			await page.goto(localizePath(path, locale));
@@ -94,23 +94,35 @@ test.describe('devices', () => {
 test.describe('my reviews', () => {
 	test('shows why a review is held, and deletes it', async ({ page }) => {
 		await signUp(page.request, { verified: true });
-		const { building } = await createReview(page.request, 'Write to anna@example.com');
+		const { id, building } = await postReview(page.request, {
+			building: newBuilding(),
+			description: 'Write to anna@example.com',
+		});
 		await page.goto('/en/account/reviews');
-		await expect(page.getByRole('heading', { name: building.address })).toBeVisible();
+		await expect(page.getByRole('link', { name: building.address, exact: true })).toHaveAttribute(
+			'href',
+			`/en/reviews/${id}`,
+		);
 		await expect(page.getByText(t('reviews.heldEmail'))).toBeVisible();
+		await expect(
+			page.getByRole('link', { name: `${t('review.fix')}: ${building.address}` }),
+		).toHaveAttribute('href', `/en/reviews/${id}/edit`);
 
-		const open = page.getByRole('button', { name: `${t('reviews.delete')}: ${building.address}` });
+		const open = page.getByRole('button', { name: `${t('review.delete')}: ${building.address}` });
 		await open.click();
-		const dialog = page.getByRole('dialog', { name: t('reviews.dialogTitle') });
+		const dialog = page.getByRole('dialog', { name: t('review.deleteTitle') });
 		await expect(dialog).toContainText(building.address);
 		await expectAccessible(page);
-		await dialog.getByRole('button', { name: t('dialog.cancel') }).click();
+		await dialog.getByRole('button', { name: t('reviewForm.cancel') }).click();
 		await expect(dialog).toBeHidden();
 		await expect(open).toBeFocused();
 
 		await open.click();
-		await dialog.getByRole('button', { name: t('reviews.confirm') }).click();
+		await dialog.getByRole('button', { name: t('review.deleteConfirm') }).click();
 		await expect(page.getByRole('heading', { name: t('reviews.emptyTitle') })).toBeVisible();
+		await expect(
+			page.getByRole('main').getByRole('link', { name: t('review.add') }),
+		).toHaveAttribute('href', '/en/reviews/create');
 		await expectAccessible(page);
 	});
 });

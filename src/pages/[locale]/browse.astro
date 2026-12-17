@@ -1,0 +1,20 @@
+---
+import SearchView from '@/components/SearchView.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale } from '@/i18n/locales.ts';
+import { createServerApi } from '@/lib/api/server.ts';
+import { searchBuildings } from '@/lib/search.ts';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const t = useTranslations(locale);
+const api = createServerApi(Astro.request);
+const query = Astro.url.searchParams.get('q') ?? '';
+const search = await searchBuildings(
+	(q) => api.GET('/api/search', { params: { query: { q } } }),
+	query,
+);
+---
+
+<SearchView title={t('search.title')} {locale} path="/browse" {query} {search} />
