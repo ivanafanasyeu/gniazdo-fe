@@ -22,7 +22,7 @@ Designed first: it is the core flow and the hardest one. Includes a simple heade
 
 Approved for now on 2026-12-15: [prototype](https://claude.ai/artifact/6wuAMZhYb93BypLuEJjk6w) (private link). All five batches are in one prototype so the links between pages work.
 
-Differences from the tables below: browse has a city filter but no country filter while Poland is the only country, and the map is an empty space until a map provider is chosen.
+Differences from the tables below: browse is only an address search, with no list, filters or sorting; the map comes later.
 
 ## Batch 2: Reading about a building
 
@@ -60,7 +60,7 @@ Home (what it is, search, add a review), about, contact, documents (index and on
 
 | Screen | States to design |
 | --- | --- |
-| Browse `/browse` | list, map, no results, filters for country and city |
+| Browse `/browse` | address search, no results; later a map of the reviewed buildings in the visible area |
 | Map marker | by rating, no reviews (grey), selected; always with a number, not colour alone |
 
 ## Decisions
@@ -90,12 +90,17 @@ Needs the buildings-by-map-area endpoint (G5 in [backend-gaps.md](backend-gaps.m
 
 ## Where the flow and the backend differ
 
-- The header links only to pages that exist. The phone menu, "Browse", "About", "Account" and "Add a review" come with their pages; until then signing out is in the header and the languages are in the footer.
+- The header links only to pages that exist: search, "Add a review" and logging in or out. "About" and "Account" come with their pages. On phones the links are a second row; a menu button is needed only when there are more. The languages are in the footer.
+- `/browse` is an address search, so the menu says "Search", not "Browse". The mockup's building list with filters and sorting won't be built: people search by street. A map of the reviewed buildings in the visible area comes later (G5).
+- The home page has no sample review: an invented one could be taken for a real one.
 - Registration must link to the terms and privacy policy before go-live, once those pages exist.
 - Reviews publish at once, and are held only for an email address or phone number in the text (gniazdo-be ADR 0013).
+- The building page has no map until a provider is chosen, and no "All buildings" link, because there is no list of buildings. The developer is hidden because it can't be entered yet (G8).
+- Each category score shows how many people rated it, which the mockup doesn't: one rating weighs as much in the overall score as fifty (gniazdo-be ADR 0015).
+- Floors are shown as plain numbers, as they are counted in Poland (0 is street level), with no words like "ground floor". Ukrainian and Belarusian count from 1, so the review form says next to the field that street level is 0.
 - "Report" and "Forgot password?" are in the mockups but stay hidden until the backend has them (G11, G12).
 - The mockup of a removed review says the reason was emailed. Nothing sends that yet (G11), so the page doesn't say it.
-- "No reviews yet" on a building page appears only after its last review is deleted (G2).
+- "No reviews yet" on a building page appears only after its last review is deleted. A building nobody has reviewed has no page: the search result says so itself.
 
 ## Missing in gniazdo-be
 

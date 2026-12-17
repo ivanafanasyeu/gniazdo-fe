@@ -1,6 +1,9 @@
+import { execFileSync } from 'node:child_process';
 import { randomInt, randomUUID } from 'node:crypto';
 
-import { type APIRequestContext, expect } from '@playwright/test';
+import { type APIRequestContext, expect, request as playwrightRequest } from '@playwright/test';
+
+import type { components } from '../../src/lib/api/schema.d.ts';
 
 export const PASSWORD = 'correct horse battery';
 const MAILPIT = 'http://localhost:8929';
@@ -42,10 +45,56 @@ export async function verificationLink(request: APIRequestContext, email: string
 
 /** A building nobody has reviewed yet, as the fake address lookup knows it (../stack/photon.ts). */
 export function newBuilding() {
-	const number = randomInt(1, 400_000);
+	// All the same length, so one isn't the beginning of another when searching.
+	const number = randomInt(100_000, 400_000);
 	return {
-		source: 'osm',
+		source: 'osm' as const,
 		externalId: `W${number}`,
 		location: { lat: 50 + number / 100_000, lng: 19 },
 	};
 }
+
+type Review = components['schemas']['Review'];
+type NewReview = components['schemas']['CreateReviewRequest'];
+
+/** One review per person and building: use a context of its own for every review of a building. */
+export async function postReview(
+	request: APIRequestContext,
+	review: Partial<NewReview> & Pick<NewReview, 'building'>,
+): Promise<Review> {
+	const response = await request.post('/api/reviews', {
+		data: {
+			residentType: 'tenant',
+			livedFrom: '2022-09',
+			floor: 1,
+			ratings: { comfort: 4 },
+			...review,
+		},
+	});
+	expect(response.status()).toBe(201);
+	return response.json();
+}
+
+export async function postReviewAsSomeoneElse(
+	baseURL: string | undefined,
+	review: Parameters<typeof postReview>[1],
+): Promise<Review> {
+	const request = await playwrightRequest.newContext({ baseURL: baseURL ?? '' });
+	try {
+		await signUp(request, { verified: true });
+		return await postReview(request, review);
+	} finally {
+		await request.dispose();
+	}
+}
+
+/** Straight in the database: only moderators can do this, and they have no endpoint yet. */
+export function removeAsModerator({ id }: Review) {
+	const sql = `update reviews set status = 'removed' where id = '${id}'`;
+	const psql = ['psql', '-U', 'e2e', '-d', 'e2e', '-v', 'ON_ERROR_STOP=1', '-c', sql];
+	execFileSync('docker', ['compose', '-f', 'e2e/stack/compose.yml', 'exec', '-T', 'db', ...psql]);
+}
+
+/** Without the postcode and city, as people type it. */
+export const addressOf = ({ externalId }: ReturnType<typeof newBuilding>) =>
+	`Przykładowa ${externalId.slice(1)}`;

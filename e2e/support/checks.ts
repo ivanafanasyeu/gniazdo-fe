@@ -12,6 +12,17 @@ export function collectErrors(page: Page): string[] {
 }
 
 export async function expectAccessible(page: Page) {
+	// Text that is still fading in has too little contrast.
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				document
+					.getAnimations()
+					.filter(({ playState }) => playState === 'running')
+					.map(({ effect }) => (effect as KeyframeEffect).target?.outerHTML.slice(0, 200)),
+			),
+		)
+		.toEqual([]);
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -13,11 +13,16 @@ interface Props {
 	locale: Locale;
 	path: `/${string}`;
 	returnUrl?: string | undefined;
+	logInReturnsHere?: boolean;
 }
 
-const { title, locale, path, returnUrl } = Astro.props;
+const { title, locale, path, returnUrl, logInReturnsHere = false } = Astro.props;
 const { user } = Astro.locals;
 const t = useTranslations(locale);
+const logIn = withReturnUrl(
+	localizePath('/login', locale),
+	logInReturnsHere ? localizePath(path, locale) : undefined,
+);
 ---
 
 <!doctype html>
@@ -40,13 +45,26 @@ const t = useTranslations(locale);
 				gniazdo
 			</a>
 			<nav class="site-nav" aria-label={t('nav.main')}>
+				{(
+					[
+						['/browse', 'nav.search'],
+						['/reviews/create', 'review.add'],
+					] as const
+				).map(([to, text]) => (
+					<a
+						href={localizePath(to, locale)}
+						aria-current={path.split('?')[0] === to ? 'page' : undefined}
+					>
+						{t(text)}
+					</a>
+				))}
 				{user ? (
 					<button type="button" class="outline" data-log-out={localizePath('/', locale)}>
 						{t('nav.logOut')}
 					</button>
 				) : (
 					path !== '/login' && (
-						<a class="button outline" href={localizePath('/login', locale)}>
+						<a class="button outline" href={logIn}>
 							{t('nav.logIn')}
 						</a>
 					)
@@ -69,6 +87,9 @@ const t = useTranslations(locale);
 					</a>
 				))}
 			</nav>
+			<p class="attribution">
+				{t('site.addresses')} <a href="https://www.openstreetmap.org/copyright">{t('site.osm')}</a>
+			</p>
 		</footer>
 	</body>
 </html>

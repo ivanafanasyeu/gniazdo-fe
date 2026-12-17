@@ -18,12 +18,12 @@ export function localizePath(path: `/${string}`, locale: Locale): string {
 	return path === '/' ? `/${locale}` : `/${locale}${path}`;
 }
 
-const FILE = /^\/_|\.[a-z0-9]+$/i;
+const NOT_A_PAGE = /^\/_|^\/api(\/|$)|\.[a-z0-9]+$/i;
 
 export function addMissingLocale(
 	pathname: string,
 	language: string | undefined,
 ): string | undefined {
-	if (isLocale(pathname.split('/')[1]) || FILE.test(pathname)) return undefined;
+	if (isLocale(pathname.split('/')[1]) || NOT_A_PAGE.test(pathname)) return undefined;
 	return localizePath(`/${pathname.slice(1)}`, isLocale(language) ? language : defaultLocale);
 }

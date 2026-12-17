@@ -1,0 +1,23 @@
+---
+import Message from '@/components/Message.astro';
+import ReviewView from '@/components/ReviewView.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale } from '@/i18n/locales.ts';
+import { found } from '@/lib/api/found.ts';
+import { createServerApi } from '@/lib/api/server.ts';
+
+const { locale, id = '' } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const t = useTranslations(locale);
+const review = found(
+	await createServerApi(Astro.request).GET('/api/reviews/{id}', { params: { path: { id } } }),
+);
+if (!review) Astro.response.status = 404;
+---
+
+{review ? (
+	<ReviewView {review} {locale} />
+) : (
+	<Message title={t('review.missingTitle')} text={t('review.missingText')} {locale} path="/" />
+)}

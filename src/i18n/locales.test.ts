@@ -25,6 +25,14 @@ describe('addMissingLocale', () => {
 		expect(addMissingLocale(path, 'uk')).toBeUndefined();
 	});
 
+	it.each(['/api', '/api/auth/sign-up'])('leaves the backend address %s alone', (path) => {
+		expect(addMissingLocale(path, 'uk')).toBeUndefined();
+	});
+
+	it('still redirects pages that only start with the same letters', () => {
+		expect(addMissingLocale('/apiary', undefined)).toBe('/en/apiary');
+	});
+
 	it.each(['/robots.txt', '/_astro/missing.js', '/_image'])('leaves the file %s alone', (path) => {
 		expect(addMissingLocale(path, undefined)).toBeUndefined();
 	});

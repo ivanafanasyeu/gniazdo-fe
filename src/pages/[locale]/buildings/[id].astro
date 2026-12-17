@@ -1,0 +1,32 @@
+---
+import BuildingView from '@/components/BuildingView.astro';
+import Message from '@/components/Message.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale } from '@/i18n/locales.ts';
+import { found } from '@/lib/api/found.ts';
+import { createServerApi } from '@/lib/api/server.ts';
+
+const PAGE_SIZE = 10;
+
+const { locale, id = '' } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const t = useTranslations(locale);
+const api = createServerApi(Astro.request);
+const cursor = Astro.url.searchParams.get('cursor');
+const [building, reviews] = await Promise.all([
+	api.GET('/api/buildings/{id}', { params: { path: { id } } }).then(found),
+	api
+		.GET('/api/buildings/{id}/reviews', {
+			params: { path: { id }, query: { limit: PAGE_SIZE, ...(cursor && { cursor }) } },
+		})
+		.then(found),
+]);
+if (!building || !reviews) Astro.response.status = 404;
+---
+
+{building && reviews ? (
+	<BuildingView {building} {reviews} {locale} fromNewest={!cursor} />
+) : (
+	<Message title={t('building.missingTitle')} text={t('building.missingText')} {locale} path="/" />
+)}

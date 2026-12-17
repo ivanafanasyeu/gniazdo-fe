@@ -13,7 +13,7 @@ Rules:
 - Find things by role and label, as a person would.
 - e2e tests use the real backend. A mocked API would hide the differences listed in [backend-gaps.md](backend-gaps.md). Mock a response only for what the real one can't be made to do, such as an outage.
 - Every test makes its own user, through the API. Tests never share data.
-- A flow that waits for the backend is a `test.fixme` with its gap number, so it shows up as not working.
+- A flow that waits for a page or the backend is a `test.fixme` with what it waits for, so it shows up as not working.
 
 ## Main flows
 
@@ -23,10 +23,10 @@ Tagged `@main`; `pnpm test:e2e:main` runs only these.
 | --- | --- | --- |
 | M1 | Sign up → open the link in the email → log out → log in | |
 | M2 | Log in → review a known building → see it on the building page | |
-| M3 | Find a new address → review it → see it on the building page | G1–G3 |
+| M3 | Find a new address → review it → see it on the building page | |
 | M4 | Edit a held review → it is published; delete a review | |
-| M5 | Delete the account → its reviews are gone | |
-| M6 | Find a building → read its scores and reviews | G1, G4 |
+| M5 | Delete the account → its reviews are gone | Account page |
+| M6 | Find a building → read its scores and reviews | |
 
 ## Running the tests
 

@@ -1,0 +1,87 @@
+---
+import DeleteReview from '@/components/DeleteReview.astro';
+import ReviewCard from '@/components/ReviewCard.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { type Locale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+import type { components } from '@/lib/api/schema.d.ts';
+
+interface Props {
+	review: components['schemas']['Review'];
+	locale: Locale;
+}
+
+const { review, locale } = Astro.props;
+const t = useTranslations(locale);
+const title = t(review.isMine ? 'review.yours' : 'review.title');
+const justPublished =
+	review.isMine && review.status === 'published' && Astro.url.searchParams.has('published');
+const building = localizePath(`/buildings/${review.buildingId}`, locale);
+---
+
+<Base {title} {locale} path={`/reviews/${review.id}`} logInReturnsHere>
+	<div class="single">
+		<h1>{title}</h1>
+		<p class="lead">
+			<a href={building} lang="pl">
+				{review.building.address}
+			</a>
+		</p>
+		{justPublished && (
+			<div role="note" class="section published">
+				<p>
+					<strong>{t('review.publishedTitle')}</strong>
+				</p>
+				<p>{t('review.publishedText')}</p>
+			</div>
+		)}
+		{review.status !== 'published' && (
+			<div role="note" class="section">
+				<p>
+					<strong>{t(`review.${review.status}Title`)}</strong>
+				</p>
+				<p>{t(`review.${review.status}Text`)}</p>
+			</div>
+		)}
+		<ReviewCard {review} {locale} />
+		<div class="actions">
+			{review.isMine && review.status !== 'removed' && (
+				<a class="button" href={localizePath(`/reviews/${review.id}/edit`, locale)}>
+					{t(review.status === 'held' ? 'review.fix' : 'review.edit')}
+				</a>
+			)}
+			<a class="button outline" href={building}>
+				{t('review.seeAll')}
+			</a>
+			{review.isMine && <DeleteReview id={review.id} next={building} {locale} />}
+		</div>
+	</div>
+</Base>
+
+<style>
+	.single {
+		display: grid;
+		gap: var(--space-5);
+		max-inline-size: 42.5rem;
+		padding-block: var(--space-8);
+	}
+
+	.single > *,
+	[role='note'] p {
+		margin: 0;
+	}
+
+	[role='note'] {
+		border-color: var(--warning);
+	}
+
+	.published {
+		border-color: var(--success);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+</style>

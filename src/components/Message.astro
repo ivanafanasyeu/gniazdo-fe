@@ -1,0 +1,31 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import { type Locale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+
+interface Props {
+	title: string;
+	text?: string;
+	locale: Locale;
+	path: `/${string}`;
+	link?: { href: string; text: string };
+}
+
+const { title, text, locale, path, link } = Astro.props;
+const { href, text: label } = link ?? {
+	href: localizePath('/', locale),
+	text: useTranslations(locale)('nav.home'),
+};
+---
+
+<Base {title} {locale} {path}>
+	<div class="narrow">
+		<h1>{title}</h1>
+		{text && <p class="lead">{text}</p>}
+		<p>
+			<a class="button" href={href}>
+				{label}
+			</a>
+		</p>
+	</div>
+</Base>

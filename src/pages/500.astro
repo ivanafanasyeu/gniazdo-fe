@@ -1,0 +1,11 @@
+---
+import Message from '@/components/Message.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { defaultLocale, isLocale } from '@/i18n/locales.ts';
+
+const prefix = Astro.url.pathname.split('/')[1];
+const locale = isLocale(prefix) ? prefix : defaultLocale;
+const t = useTranslations(locale);
+---
+
+<Message title={t('serverError.title')} text={t('serverError.text')} {locale} path="/" />
