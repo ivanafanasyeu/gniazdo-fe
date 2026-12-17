@@ -1,0 +1,644 @@
+---
+import FieldErrors from '@/components/FieldErrors.astro';
+import FormSection from '@/components/FormSection.astro';
+import MonthField from '@/components/MonthField.astro';
+import ResendLink from '@/components/ResendLink.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { type Locale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+import type { components } from '@/lib/api/schema.d.ts';
+import { ratingGroups, ratingKeys, ratingLevel } from '@/lib/ratings.ts';
+import { MAX_DESCRIPTION, MAX_FLOOR, type ReviewError, reviewErrors } from '@/lib/review-form.ts';
+import { type BuildingRef, buildingQuery } from '@/lib/search.ts';
+
+interface Props {
+	building: BuildingRef;
+	address: string;
+	review?: components['schemas']['Review'];
+	locale: Locale;
+}
+
+const { building, address, review, locale } = Astro.props;
+const { user } = Astro.locals;
+const t = useTranslations(locale);
+
+const title = t(review ? 'reviewForm.editTitle' : 'review.add');
+const path = review
+	? (`/reviews/${review.id}/edit` as const)
+	: (`/reviews/create?${buildingQuery(building)}` as const);
+const next = `${localizePath('/reviews/{id}', locale)}?published`;
+const held = review?.status === 'held';
+
+const firstInput: Record<ReviewError, string> = {
+	residentType: 'residentType',
+	livedFrom: 'fromMonth',
+	livedFromFuture: 'fromMonth',
+	livedTo: 'toMonth',
+	livedToOrder: 'toMonth',
+	livedToFuture: 'toMonth',
+	floor: 'floor',
+	ratings: 'ratings',
+	description: 'description',
+};
+---
+
+<Base {title} {locale} {path}>
+	<div class="page">
+		<h1>{title}</h1>
+		<aside class="section">
+			<h2>{t('reviewForm.rulesTitle')}</h2>
+			<ul>
+				<li>{t('reviewForm.ruleOwn')}</li>
+				<li>{t('reviewForm.rulePrivacy')}</li>
+				<li>{t('reviewForm.ruleCompanies')}</li>
+			</ul>
+		</aside>
+		<form
+			method="post"
+			data-review-form
+			data-building={JSON.stringify(building)}
+			data-review={review?.id}
+			data-next={next}
+		>
+			<noscript>
+				<p class="notice">{t('reviewForm.needsScript')}</p>
+			</noscript>
+			{!user?.emailVerified && (
+				<div class="notice">
+					<p>
+						<strong>{t('reviewForm.unverifiedTitle')}</strong>
+					</p>
+					<p>{t('reviewForm.unverifiedText')}</p>
+					<ResendLink {locale} keepPage />
+				</div>
+			)}
+			<div
+				role="alert"
+				data-variant="danger"
+				class="error-list"
+				data-error-list
+				tabindex="-1"
+				hidden
+			>
+				<div>
+					<strong>{t('reviewForm.checkForm')}</strong>
+					<ul>
+						{reviewErrors.map((error) => (
+							<li data-error={error} hidden>
+								<a href={`#${firstInput[error]}`}>{t(`reviewForm.error.${error}`)}</a>
+							</li>
+						))}
+					</ul>
+				</div>
+			</div>
+
+			<div>
+				<p class="address" lang="pl">
+					{address}
+				</p>
+				{review ? (
+					<p class="hint">{t('reviewForm.buildingFixed')}</p>
+				) : (
+					<>
+						{!('id' in building) && <p>{t('reviewForm.firstReview')}</p>}
+						<p>
+							<a class="change" href={localizePath('/reviews/create', locale)}>
+								{t('reviewForm.changeBuilding')}
+							</a>
+						</p>
+					</>
+				)}
+			</div>
+
+			<FormSection
+				title={t('reviewForm.stay')}
+				summary="stay"
+				summaryTexts={{
+					'data-present': t('review.present'),
+					'data-floor': t('review.floor'),
+					'data-empty': t('reviewForm.toFillIn'),
+				}}
+				open={!held}
+				next={t('reviewForm.next')}
+			>
+				<p class="hint">{t('reviewForm.stayIsPublic')}</p>
+				<fieldset data-field>
+					<legend>{t('reviewForm.residentType')}</legend>
+					<div class="choices">
+						{(['tenant', 'owner'] as const).map((type, index) => (
+							<label class="choice">
+								<input
+									type="radio"
+									id={index === 0 ? 'residentType' : undefined}
+									name="residentType"
+									value={type}
+									checked={review?.residentType === type}
+								/>
+								<span>{t(`review.${type}`)}</span>
+							</label>
+						))}
+					</div>
+					<FieldErrors errors={['residentType']} {locale} />
+				</fieldset>
+				<div class="dates">
+					<MonthField
+						name="from"
+						label={t('reviewForm.livedFrom')}
+						value={review?.livedFrom}
+						errors={['livedFrom', 'livedFromFuture']}
+						{locale}
+					/>
+					<div>
+						<div data-lived-to hidden={review?.livedTo === null}>
+							<MonthField
+								name="to"
+								label={t('reviewForm.livedTo')}
+								value={review?.livedTo}
+								errors={['livedTo', 'livedToOrder', 'livedToFuture']}
+								{locale}
+							/>
+						</div>
+						<label class="check">
+							<input type="checkbox" name="stillHere" checked={review?.livedTo === null} />
+							{t('reviewForm.stillHere')}
+						</label>
+					</div>
+				</div>
+				<div class="field floor" data-field>
+					<label for="floor">{t('reviewForm.floor')}</label>
+					<input
+						type="number"
+						id="floor"
+						name="floor"
+						min="0"
+						max={MAX_FLOOR}
+						inputmode="numeric"
+						value={review?.floor}
+						aria-describedby="floor-hint"
+						data-described
+					/>
+					<p id="floor-hint" class="hint" data-hint>
+						{t('reviewForm.floorHint')}
+					</p>
+					<FieldErrors errors={['floor']} {locale} />
+				</div>
+				<fieldset data-field aria-describedby="position-hint">
+					<legend>{t('reviewForm.position')}</legend>
+					<p id="position-hint" class="hint" data-hint>
+						{t('reviewForm.positionHint')}
+					</p>
+					<div class="choices sides">
+						{(['n', 'e', 's', 'w'] as const).map((side) => (
+							<label class="choice">
+								<input
+									type="checkbox"
+									name="position"
+									value={side}
+									checked={review?.position.includes(side)}
+								/>
+								<span>{t(`side.${side}`)}</span>
+							</label>
+						))}
+					</div>
+				</fieldset>
+			</FormSection>
+
+			<FormSection
+				title={t('reviewForm.ratings')}
+				summary="ratings"
+				summaryTexts={{
+					'data-some': t('reviewForm.ratedCount').replace('{total}', `${ratingKeys.length}`),
+					'data-empty': t('reviewForm.noRatings'),
+				}}
+				open={false}
+				next={t('reviewForm.next')}
+			>
+				<div data-field>
+					<p>{t('reviewForm.ratingsHint')}</p>
+					<p class="hint">{t('reviewForm.scale')}</p>
+					<FieldErrors errors={['ratings']} {locale} />
+				</div>
+				{Object.entries(ratingGroups).map(([group, keys]) => (
+					<div>
+						<h3>{t(`ratingGroup.${group as keyof typeof ratingGroups}`)}</h3>
+						{keys.map((key) => (
+							<fieldset
+								class="rating"
+								aria-labelledby={`rating-${key}`}
+								aria-describedby={`rating-${key}-hint`}
+							>
+								<div>
+									<span id={`rating-${key}`} class="name">
+										{t(`rating.${key}`)}
+									</span>
+									<span id={`rating-${key}-hint`} class="hint">
+										{t(`ratingHint.${key}`)}
+									</span>
+								</div>
+								<div class="numbers">
+									{[1, 2, 3, 4, 5].map((value) => (
+										<label class:list={['choice', `level-${ratingLevel(value)}`]}>
+											<input
+												type="radio"
+												id={key === ratingKeys[0] && value === 1 ? 'ratings' : undefined}
+												name={`rating.${key}`}
+												value={value}
+												checked={review?.ratings[key] === value}
+											/>
+											<span>{value}</span>
+										</label>
+									))}
+									<span class="clear">
+										<button
+											type="button"
+											class="ghost"
+											aria-label={`${t('reviewForm.clearRating')}: ${t(`rating.${key}`)}`}
+											data-clear={`rating.${key}`}
+											hidden
+										>
+											×
+										</button>
+									</span>
+								</div>
+							</fieldset>
+						))}
+					</div>
+				))}
+			</FormSection>
+
+			<FormSection
+				title={t('reviewForm.words')}
+				summary="description"
+				summaryTexts={{ 'data-empty': t('reviewForm.noDescription') }}
+				open={held}
+			>
+				<div class="field" data-field>
+					<label for="description">{t('reviewForm.description')}</label>
+					<p id="description-hint" class="hint" data-hint>
+						{t('reviewForm.descriptionHint')}
+					</p>
+					<textarea
+						id="description"
+						name="description"
+						rows="7"
+						aria-describedby="description-hint"
+						data-described
+						set:text={review?.description ?? ''}
+					/>
+					<p class="count" data-count>
+						0 / {MAX_DESCRIPTION}
+					</p>
+					<FieldErrors errors={['description']} {locale} />
+					<div role="status">
+						<p class="warning" data-contact-warning hidden>
+							{t('reviewForm.contactWarning')}
+						</p>
+					</div>
+				</div>
+			</FormSection>
+
+			<div role="alert" data-variant="danger" data-alert="email_unverified" tabindex="-1" hidden>
+				{t('reviewForm.notPublishedYet')}
+			</div>
+			<div role="alert" data-variant="danger" data-alert="SIGNED_OUT" tabindex="-1" hidden>
+				<p>
+					{t('reviewForm.signedOut')}{' '}
+					<a href={localizePath('/login', locale)} target="_blank">
+						{t('nav.logIn')}
+					</a>
+				</p>
+			</div>
+			<div role="alert" data-variant="danger" data-alert="REVIEW_EXISTS" tabindex="-1" hidden>
+				<p>
+					{t('reviewForm.existsTitle')}. <a href="">{t('review.edit')}</a>
+				</p>
+			</div>
+			<div role="alert" data-variant="danger" data-alert="REVIEW_REMOVED" tabindex="-1" hidden>
+				{t('review.removedTitle')}. {t('review.removedText')}
+			</div>
+			<div role="alert" data-variant="danger" data-alert="UNKNOWN" tabindex="-1" hidden>
+				{t('error.unknown')}
+			</div>
+			<div class="actions">
+				<button type="submit">{t(review ? 'reviewForm.save' : 'reviewForm.publish')}</button>
+				{review && (
+					<a class="button outline" href={localizePath(`/reviews/${review.id}`, locale)}>
+						{t('reviewForm.cancel')}
+					</a>
+				)}
+			</div>
+			<p class="hint">{t('reviewForm.after')}</p>
+		</form>
+	</div>
+</Base>
+
+<script>
+	import { handleReviewForm } from '@/scripts/review-form.ts';
+
+	const form = document.querySelector<HTMLFormElement>('[data-review-form]');
+	if (form) handleReviewForm(form);
+</script>
+
+<style>
+	.page {
+		display: grid;
+		gap: var(--space-6);
+		padding-block: var(--space-8);
+	}
+
+	h1,
+	aside,
+	form p,
+	.actions {
+		margin: 0;
+	}
+
+	form {
+		display: grid;
+		gap: var(--space-4);
+		min-inline-size: 0;
+	}
+
+	aside h2 {
+		margin: 0;
+		font-size: var(--text-4);
+	}
+
+	aside ul {
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	aside li {
+		padding-block: var(--space-3);
+		margin: 0;
+	}
+
+	aside li + li {
+		border-block-start: 1px solid var(--border);
+	}
+
+	aside li:last-child {
+		padding-block-end: 0;
+	}
+
+	.notice {
+		padding: var(--space-4) var(--space-5);
+		background: var(--section);
+		border: 1px solid var(--warning);
+		border-radius: var(--radius-large);
+	}
+
+	.notice p + p {
+		margin-block: var(--space-1) var(--space-3);
+	}
+
+	.error-list ul {
+		padding-inline-start: var(--space-5);
+		margin: var(--space-1) 0 0;
+	}
+
+	.change,
+	.error-list a {
+		text-decoration: underline;
+	}
+
+	.address {
+		font-family: var(--font-heading);
+		font-size: var(--text-4);
+		font-weight: var(--font-heading-weight);
+	}
+
+	.hint,
+	.count {
+		font-size: var(--text-7);
+		color: var(--muted-foreground);
+	}
+
+	.count {
+		text-align: end;
+	}
+
+	.warning {
+		font-weight: 600;
+		color: var(--warning);
+	}
+
+	form :global(fieldset) {
+		display: grid;
+		gap: var(--space-2);
+		min-inline-size: 0;
+		padding: 0;
+		margin: 0;
+		border: 0;
+		border-radius: 0;
+	}
+
+	form :global(legend) {
+		padding: 0 0 var(--space-2);
+	}
+
+	form :global(legend),
+	form :global(label) {
+		font-size: var(--text-regular);
+	}
+
+	.field {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	form :global(:is(select, textarea, input[type='number'])) {
+		min-block-size: 3rem;
+		margin: 0;
+		font-size: var(--text-regular);
+		background-color: var(--input-background);
+	}
+
+	form :global([aria-invalid='true']) {
+		border: 2px solid var(--danger);
+	}
+
+	.floor input {
+		max-inline-size: 13rem;
+	}
+
+	.dates {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: var(--space-5);
+		align-items: start;
+	}
+
+	.check {
+		min-block-size: 2.75rem;
+	}
+
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.choice {
+		position: relative;
+		display: flex;
+		flex: 1 1 8rem;
+		align-items: center;
+		justify-content: center;
+		min-block-size: 3rem;
+		padding: var(--space-1) var(--space-3);
+		background: var(--input-background);
+		border: 1px solid var(--input);
+		border-radius: var(--radius-medium);
+	}
+
+	.sides {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.sides span::first-letter {
+		text-transform: uppercase;
+	}
+
+	.sides span {
+		display: inline-block;
+	}
+
+	.choice input {
+		position: absolute;
+		inset: 0;
+		inline-size: 100%;
+		block-size: 100%;
+		opacity: 0;
+	}
+
+	.choice:hover {
+		background: var(--band);
+	}
+
+	.choice:has(:checked) {
+		font-weight: 600;
+		border-color: var(--primary);
+		box-shadow: inset 0 0 0 1px var(--primary);
+	}
+
+	.choices .choice:has(:checked)::before {
+		content: '✓' / '';
+		color: var(--primary);
+	}
+
+	.choice:has(:focus-visible) {
+		outline: 3px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	h3 {
+		margin: 0 0 var(--space-2);
+		font-size: var(--text-5);
+	}
+
+	form .rating {
+		grid-template-columns: minmax(0, 1fr);
+		padding-block: var(--space-3);
+		border-block-start: 1px solid var(--border);
+	}
+
+	.name {
+		display: block;
+		font-weight: 600;
+	}
+
+	.numbers {
+		display: flex;
+		gap: var(--space-1);
+	}
+
+	.numbers .choice {
+		flex: 1 1 2.5rem;
+		min-block-size: 2.75rem;
+		padding: 0;
+		font-weight: 600;
+	}
+
+	.numbers .choice:has(:checked) {
+		color: var(--primary-foreground);
+		box-shadow: none;
+	}
+
+	.level-good:has(:checked) {
+		background: var(--rating-good);
+		border-color: var(--rating-good);
+	}
+
+	.level-mid:has(:checked) {
+		background: var(--rating-mid);
+		border-color: var(--rating-mid);
+	}
+
+	.level-low:has(:checked) {
+		background: var(--rating-low);
+		border-color: var(--rating-low);
+	}
+
+	.clear {
+		flex: 0 0 2.75rem;
+	}
+
+	.clear button {
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+		padding: 0;
+		font-size: var(--text-4);
+		color: var(--muted-foreground);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+
+	.actions > * {
+		min-block-size: 3rem;
+		padding-inline: var(--space-5);
+	}
+
+	@media (min-width: 40rem) {
+		.sides {
+			grid-template-columns: repeat(4, 1fr);
+		}
+
+		form .rating {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+		}
+
+		.numbers .choice {
+			flex: 0 0 2.75rem;
+		}
+	}
+
+	@media (min-width: 56rem) {
+		.page {
+			grid-template-columns: minmax(0, 1fr) 18rem;
+			align-items: start;
+		}
+
+		h1 {
+			grid-column: 1 / -1;
+		}
+
+		aside {
+			grid-column: 2;
+			grid-row: 2;
+		}
+
+		form {
+			grid-column: 1;
+			grid-row: 2;
+		}
+	}
+</style>

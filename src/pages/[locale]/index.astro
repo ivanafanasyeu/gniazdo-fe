@@ -1,7 +1,9 @@
 ---
+import SearchField from '@/components/SearchField.astro';
 import { useTranslations } from '@/i18n/index.ts';
-import { isLocale } from '@/i18n/locales.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
 import Base from '@/layouts/Base.astro';
+import { ratingKeys } from '@/lib/ratings.ts';
 
 const { locale } = Astro.params;
 if (!isLocale(locale)) return new Response(null, { status: 404 });
@@ -10,6 +12,102 @@ const t = useTranslations(locale);
 ---
 
 <Base title={t('home.title')} {locale} path="/">
-	<h1>{t('home.title')}</h1>
-	<p>{t('home.intro')}</p>
+	<div class="page">
+		<div class="intro">
+			<h1>{t('home.title')}</h1>
+			<p class="lead">{t('home.intro')}</p>
+			<SearchField {locale} action={localizePath('/browse', locale)} />
+			<p>
+				{t('home.knowBuilding')}{' '}
+				<a href={localizePath('/reviews/create', locale)}>{t('review.add')}</a>
+			</p>
+		</div>
+		<section class="section" aria-labelledby="rated">
+			<h2 id="rated">{t('home.rated')}</h2>
+			<ul>
+				{ratingKeys.map((key) => (
+					<li>{t(`rating.${key}`)}</li>
+				))}
+			</ul>
+		</section>
+		<section aria-labelledby="how">
+			<h2 id="how">{t('home.howItWorks')}</h2>
+			<div class="steps">
+				{(['find', 'read', 'help'] as const).map((step) => (
+					<div class="section">
+						<h3>{t(`home.${step}Title`)}</h3>
+						<p>{t(`home.${step}Text`)}</p>
+					</div>
+				))}
+			</div>
+		</section>
+	</div>
 </Base>
+
+<style>
+	.page {
+		display: grid;
+		gap: var(--space-8);
+		padding-block: var(--space-8);
+	}
+
+	.intro {
+		display: grid;
+		gap: var(--space-5);
+		max-inline-size: 42.5rem;
+	}
+
+	h1,
+	h2,
+	h3,
+	p,
+	.section {
+		margin: 0;
+	}
+
+	h1 {
+		font-size: clamp(2.25rem, 6vw, 3.5rem);
+		line-height: 1.15;
+	}
+
+	.intro .lead {
+		font-size: var(--text-5);
+	}
+
+	.intro a {
+		text-decoration: underline;
+	}
+
+	h2 {
+		margin-block-end: var(--space-4);
+		font-size: var(--text-3);
+	}
+
+	h3 {
+		margin-block-end: var(--space-1);
+		font-size: var(--text-4);
+	}
+
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	li {
+		padding: var(--space-1) var(--space-3);
+		margin: 0;
+		font-weight: 600;
+		background: var(--band);
+		border-radius: 999px;
+	}
+
+	.steps {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+		gap: var(--space-4);
+	}
+</style>

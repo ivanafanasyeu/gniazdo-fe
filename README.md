@@ -36,9 +36,9 @@ cp .env.example .env
 pnpm dev              # http://localhost:4321
 ```
 
-Requests to `/api` go to gniazdo-be at `API_URL` (default http://localhost:3000). To start it, follow [its README](https://github.com/ivanafanasyeu/gniazdo-be#run). The current placeholder pages work without it.
+Requests to `/api` go to gniazdo-be at `API_URL` (default http://localhost:3000). To start it, follow [its README](https://github.com/ivanafanasyeu/gniazdo-be#run).
 
-Production build: `pnpm build`, then `pnpm start`. In production a reverse proxy must send `/api` to the backend; the built server doesn't do it.
+Production build: `pnpm build`, then `pnpm start`. In production a reverse proxy must send `/api` to the backend; the built server doesn't do it. So with `pnpm start` alone, pages load but forms such as sign-up and login fail: use `pnpm dev` for development.
 
 ## API types
 

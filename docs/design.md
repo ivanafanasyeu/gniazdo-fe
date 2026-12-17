@@ -31,12 +31,12 @@ In both looks:
 | `--rating-mid` | amber `#855300` | middling scores |
 | `--rating-low` | red `#c81414` | poor scores |
 
-The cut-offs (4 and above good, below 3 poor) are provisional until building scores are defined (gniazdo-be Q14).
+Cut-offs: 4 and above good, below 3 poor (`src/lib/ratings.ts`), for single ratings and averages alike.
 
-- **Score bars** use the native `<meter>`, which Oat colours from the same tokens. No inline `style` is needed, which the CSP would block:
+- **Score bars** use the native `<meter>`, which Oat colours from the same tokens. No inline `style` is needed, which the CSP would block. The number next to it is the accessible value:
 
 ```html
-<meter min="0" max="5" low="3" high="4" optimum="5" value="3.7">3.7 / 5</meter>
+<meter min="0" max="5" low="3" high="4" optimum="5" value="3.7" aria-hidden="true"></meter>
 ```
 
 - **Lines:** `--border` is decorative. Form controls use `--input`, which has the 3:1 contrast they need.

@@ -2,22 +2,57 @@ import { gzipSync } from 'node:zlib';
 
 import { devices, expect, type Page, type Response, test } from '@playwright/test';
 
+import { newBuilding, postReviewAsSomeoneElse, signUp } from './support/backend.ts';
+
 // KB, compressed (docs/testing.md)
 const READING = { js: 15, css: 15, fonts: 200 };
 const FORM = { ...READING, js: 40 };
 const MAX_LAYOUT_SHIFT = 0.1;
 
-const pages = [
+const pages: {
+	path: string;
+	budget: typeof READING;
+	/** Signs the page in if the address needs it. */
+	create?: (baseURL: string | undefined, page: Page) => Promise<string>;
+}[] = [
 	{ path: '/pl', budget: READING },
 	{ path: '/uk', budget: READING },
+	{ path: '/pl/buildings/', budget: READING, create: createBuilding },
+	{ path: '/pl/browse?q=przykladowa', budget: READING },
 	{ path: '/pl/login', budget: FORM },
 	{ path: '/pl/registration', budget: FORM },
+	{ path: '/pl/reviews/create?building=', budget: FORM, create: createBuildingAndSignIn },
 ];
 
 const RUNS = 5;
+const BUILDING_REVIEWS = 10;
 
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[values.length >> 1] ?? 0;
 const round = (value: number, digits = 0) => Number(value.toFixed(digits));
+
+async function createBuilding(baseURL: string | undefined) {
+	const review = {
+		description: 'Ciepło zimą, ale trudno znaleźć miejsce do parkowania. '.repeat(5),
+		ratings: { temperature: 5, parking: 2, comfort: 4, transport: 3 },
+	};
+	const { buildingId } = await postReviewAsSomeoneElse(baseURL, {
+		...review,
+		building: newBuilding(),
+	});
+	const building = { id: buildingId };
+	await Promise.all(
+		Array.from({ length: BUILDING_REVIEWS - 1 }, () =>
+			postReviewAsSomeoneElse(baseURL, { ...review, building }),
+		),
+	);
+	return buildingId;
+}
+
+async function createBuildingAndSignIn(baseURL: string | undefined, page: Page) {
+	const { buildingId } = await postReviewAsSomeoneElse(baseURL, { building: newBuilding() });
+	await signUp(page.request, { verified: true });
+	return buildingId;
+}
 
 /** Compressed here, because in production the reverse proxy compresses, not the Astro server. */
 async function measureSizes(page: Page, path: string) {
@@ -84,13 +119,19 @@ async function measureVisit(page: Page, path: string) {
 	return timing;
 }
 
-for (const { path, budget } of pages) {
-	test(`${path} stays within the budget`, async ({ page, browser, baseURL }) => {
+for (const { path: address, budget, create } of pages) {
+	test(`${address} stays within the budget`, async ({ page, browser, baseURL }) => {
+		const path = create ? address + (await create(baseURL, page)) : address;
+		const storageState = await page.context().storageState();
 		const sizes = await measureSizes(page, path);
 
 		const visits: Awaited<ReturnType<typeof measureVisit>>[] = [];
 		for (let run = 0; run < RUNS; run++) {
-			const context = await browser.newContext({ ...devices['Pixel 7'], baseURL: baseURL ?? '' });
+			const context = await browser.newContext({
+				...devices['Pixel 7'],
+				baseURL: baseURL ?? '',
+				storageState,
+			});
 			visits.push(await measureVisit(await context.newPage(), path));
 			await context.close();
 		}

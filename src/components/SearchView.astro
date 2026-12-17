@@ -1,0 +1,158 @@
+---
+import SearchField from '@/components/SearchField.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { type Locale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+import { formatReviewCount } from '@/lib/format.ts';
+import { type BuildingRef, buildingQuery, type Search, splitAddress } from '@/lib/search.ts';
+
+interface Props {
+	title: string;
+	intro?: string;
+	locale: Locale;
+	path: `/${string}`;
+	query: string;
+	search: Search;
+	toReview?: boolean;
+}
+
+const { title, intro, locale, path, query, search, toReview = false } = Astro.props;
+const { items, message } = search;
+const t = useTranslations(locale);
+const reviewPath = (building: BuildingRef) =>
+	localizePath(`/reviews/create?${buildingQuery(building)}`, locale);
+const status = [items.length > 0 && `${t('search.found')}: ${items.length}`, message && t(message)]
+	.filter(Boolean)
+	.join('. ');
+---
+
+<Base {title} {locale} path={query ? `${path}?${new URLSearchParams({ q: query })}` : path}>
+	<div class="page">
+		<h1>{title}</h1>
+		{intro && <p class="lead">{intro}</p>}
+		<SearchField {locale} action={localizePath(path, locale)} {query} live />
+		<p role="status" data-search-status>
+			{status}
+		</p>
+		<div data-search-results>
+			{items.length > 0 && (
+				<ul>
+					{items.map(({ address, building, reviewCount }) => {
+						const [street, city] = splitAddress(address);
+						const href = toReview
+							? reviewPath(building)
+							: 'id' in building && localizePath(`/buildings/${building.id}`, locale);
+						return (
+							<li>
+								<div>
+									{href ? (
+										<a class="street" {href} lang="pl">
+											{street}
+										</a>
+									) : (
+										<span class="street" lang="pl">
+											{street}
+										</span>
+									)}
+									<small lang="pl">{city}</small>
+								</div>
+								<div class="reviews">
+									<small>
+										{reviewCount > 0
+											? formatReviewCount(reviewCount, locale)
+											: t('search.noReviews')}
+									</small>
+									{!href && (
+										<a
+											href={reviewPath(building)}
+											aria-label={`${t('search.addFirst')}: ${street}`}
+										>
+											{t('search.addFirst')}
+										</a>
+									)}
+								</div>
+							</li>
+						);
+					})}
+				</ul>
+			)}
+		</div>
+	</div>
+</Base>
+
+<script>
+	import { handleLiveSearch } from '@/scripts/live-search.ts';
+
+	const form = document.querySelector<HTMLFormElement>('[data-live-search]');
+	if (form) handleLiveSearch(form);
+</script>
+
+<style>
+	.page {
+		display: grid;
+		gap: var(--space-4);
+		padding-block: var(--space-8);
+	}
+
+	h1,
+	p {
+		margin: 0;
+	}
+
+	ul {
+		max-inline-size: 42.5rem;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+		background: var(--section);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-large);
+	}
+
+	li {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-3) var(--space-5);
+		margin: 0;
+	}
+
+	li + li {
+		border-block-start: 1px solid var(--border);
+	}
+
+	.street {
+		display: block;
+		font-weight: 600;
+	}
+
+	/* The whole row can be tapped. */
+	a.street::after {
+		position: absolute;
+		inset: 0;
+		content: '';
+	}
+
+	li:has(a.street:hover) {
+		background: var(--band);
+	}
+
+	small {
+		font-size: var(--text-7);
+		color: var(--muted-foreground);
+	}
+
+	.reviews {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		align-items: baseline;
+	}
+
+	.reviews a {
+		text-decoration: underline;
+	}
+</style>

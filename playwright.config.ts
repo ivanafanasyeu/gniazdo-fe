@@ -38,6 +38,13 @@ export default defineConfig({
 			reuseExistingServer: false,
 		},
 		{
+			// The same build with nothing at its API address, to test an outage.
+			command: 'pnpm start',
+			env: { HOST: 'localhost', PORT: '4331', API_URL: 'http://localhost:1' },
+			port: 4331,
+			reuseExistingServer: false,
+		},
+		{
 			command: `node e2e/stack/proxy.ts ${port} ${sitePort} ${apiPort}`,
 			port,
 			reuseExistingServer: false,

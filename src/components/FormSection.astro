@@ -1,0 +1,82 @@
+---
+interface Props {
+	title: string;
+	summary: string;
+	summaryTexts: Record<`data-${string}`, string>;
+	open: boolean;
+	next?: string;
+}
+
+const { title, summary, summaryTexts, open, next } = Astro.props;
+---
+
+<details {open}>
+	<summary>
+		<span class="heading">
+			<h2>{title}</h2>
+			<span class="summary" data-summary={summary} {...summaryTexts} />
+		</span>
+	</summary>
+	<div class="content">
+		<slot />
+		{next && (
+			<p>
+				<button type="button" class="outline" data-next>
+					{next}
+				</button>
+			</p>
+		)}
+	</div>
+</details>
+
+<style>
+	details {
+		margin: 0;
+		overflow: visible;
+		background: var(--section);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-large);
+	}
+
+	details[data-wrong] {
+		border: 2px solid var(--danger);
+	}
+
+	summary {
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--radius-large);
+	}
+
+	details[open] summary {
+		border: 0;
+	}
+
+	.heading {
+		min-inline-size: 0;
+	}
+
+	h2 {
+		margin: 0;
+		font-size: var(--text-4);
+	}
+
+	.summary {
+		display: block;
+		min-block-size: 1.5em;
+		font-size: var(--text-7);
+		font-weight: normal;
+		color: var(--muted-foreground);
+		overflow-wrap: anywhere;
+	}
+
+	.content {
+		display: grid;
+		gap: var(--space-5);
+		margin: 0;
+		padding: var(--space-2) var(--space-5) var(--space-5);
+	}
+
+	.content > p {
+		margin: 0;
+	}
+</style>

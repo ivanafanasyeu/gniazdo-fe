@@ -1,0 +1,251 @@
+---
+import ReviewCard from '@/components/ReviewCard.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { type Locale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+import type { components } from '@/lib/api/schema.d.ts';
+import { formatCountry, formatReviewCount, formatScore } from '@/lib/format.ts';
+import { GOOD_FROM, MID_FROM, ratingKeys, ratingLevel } from '@/lib/ratings.ts';
+
+interface Props {
+	building: components['schemas']['Building'];
+	reviews: components['schemas']['ReviewPage'];
+	locale: Locale;
+	fromNewest: boolean;
+}
+
+const { building, reviews, locale, fromNewest } = Astro.props;
+const { address, street, houseNumber, postalCode, city, countryCode, scores } = building;
+const t = useTranslations(locale);
+const title = street && houseNumber ? `${street} ${houseNumber}` : address;
+---
+
+<Base title={title} {locale} path={`/buildings/${building.id}`} logInReturnsHere>
+	<div class="intro">
+		<h1 lang="pl">{title}</h1>
+		<p class="lead">
+			<span lang="pl">{[postalCode, city].filter(Boolean).join(' ')}</span>,{' '}
+			{formatCountry(countryCode, locale)}
+		</p>
+		{scores.overall === null ? (
+			<p>{t('building.noReviews')}</p>
+		) : (
+			<>
+				<div class="overall">
+					<p class="score">
+						{formatScore(scores.overall, locale)} <small>/ 5</small>
+					</p>
+					<p>
+						{t('building.average')}
+						<small>{formatReviewCount(scores.reviewCount, locale)}</small>
+					</p>
+				</div>
+				{scores.reviewCount === 1 && <p class="lead">{t('building.oneReview')}</p>}
+			</>
+		)}
+		<p>
+			<a class="button" href={localizePath(`/reviews/create?building=${building.id}`, locale)}>
+				{t('review.add')}
+			</a>
+		</p>
+	</div>
+	{scores.reviewCount > 0 && (
+		<div class="columns">
+			<section class="section scores" aria-labelledby="scores">
+				<h2 id="scores">{t('building.scores')}</h2>
+				<p class="lead">{t('building.scoresHint')}</p>
+				<ul>
+					{ratingKeys.map((key) => {
+						const score = scores.ratings[key];
+						return (
+							<li>
+								<span>{t(`rating.${key}`)}</span>
+								{score ? (
+									<>
+										<span>
+											<strong class={`rating-${ratingLevel(score.average)}`}>
+												{formatScore(score.average, locale)}
+											</strong>{' '}
+											<small>({score.count})</small>
+										</span>
+										<meter
+											aria-hidden="true"
+											min="0"
+											max="5"
+											low={MID_FROM}
+											high={GOOD_FROM}
+											optimum="5"
+											value={score.average}
+										/>
+									</>
+								) : (
+									<small>{t('building.noRating')}</small>
+								)}
+							</li>
+						);
+					})}
+				</ul>
+			</section>
+			<section id="reviews" aria-labelledby="reviews-title">
+				<h2 id="reviews-title">{t('building.reviews')}</h2>
+				{!fromNewest && (
+					<p>
+						<a href={`${Astro.url.pathname}#reviews`}>{t('building.newestReviews')}</a>
+					</p>
+				)}
+				<div class="reviews" data-reviews>
+					{reviews.items.map((review) => (
+						<ReviewCard {review} {locale} withLink />
+					))}
+				</div>
+				{reviews.nextCursor && (
+					<p>
+						<a
+							class="button outline"
+							href={`?cursor=${encodeURIComponent(reviews.nextCursor)}#reviews`}
+							data-more-reviews
+						>
+							{t('building.moreReviews')}
+						</a>
+					</p>
+				)}
+			</section>
+		</div>
+	)}
+</Base>
+
+<script>
+	const list = document.querySelector('[data-reviews]');
+	const more = document.querySelector<HTMLAnchorElement>('[data-more-reviews]');
+
+	more?.addEventListener('click', async (event) => {
+		if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+		event.preventDefault();
+		if (more.ariaBusy === 'true') return;
+		more.ariaBusy = 'true';
+		try {
+			const response = await fetch(more.href);
+			if (!response.ok) throw new Error(`${response.status}`);
+			const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+			const reviews = [...page.querySelectorAll<HTMLElement>('[data-reviews] > *')];
+			const next = page.querySelector('[data-more-reviews]')?.getAttribute('href');
+			list?.append(...reviews);
+			if (next) more.setAttribute('href', next);
+			else more.hidden = true;
+			const first = reviews[0];
+			if (first) {
+				first.tabIndex = -1;
+				first.focus();
+			}
+		} catch {
+			location.assign(more.href);
+		}
+		more.ariaBusy = 'false';
+	});
+</script>
+
+<style>
+	.intro {
+		padding-block: var(--space-8);
+	}
+
+	h1 {
+		margin-block: 0 var(--space-2);
+	}
+
+	.overall {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+		margin-block-end: var(--space-3);
+	}
+
+	.overall p {
+		margin: 0;
+	}
+
+	.overall p:not(.score) small {
+		display: block;
+		color: var(--muted-foreground);
+	}
+
+	.score {
+		padding: var(--space-2) var(--space-4);
+		font-family: var(--font-heading);
+		font-size: var(--text-2);
+		font-weight: var(--font-heading-weight);
+		line-height: 1.1;
+		white-space: nowrap;
+		color: var(--score-badge-foreground);
+		background: var(--score-badge);
+		border-radius: var(--radius-medium);
+	}
+
+	.score small {
+		font-family: var(--font-sans);
+		font-size: var(--text-7);
+		font-weight: normal;
+	}
+
+	.columns {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	.columns h2 {
+		margin-block: 0 var(--space-3);
+	}
+
+	.scores {
+		align-self: start;
+		margin: 0;
+	}
+
+	.scores h2,
+	.scores .lead {
+		margin-block: 0 var(--space-1);
+	}
+
+	.scores h2 {
+		font-size: var(--text-4);
+	}
+
+	.scores .lead,
+	.scores small {
+		font-size: var(--text-7);
+		color: var(--muted-foreground);
+	}
+
+	.scores ul {
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	.scores li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-1) var(--space-3);
+		padding-block: var(--space-2);
+		margin: 0;
+	}
+
+	.reviews {
+		display: grid;
+		gap: var(--space-4);
+		margin-block-end: var(--space-4);
+	}
+
+	@media (min-width: 56rem) {
+		.columns {
+			grid-template-columns: minmax(0, 1fr) 20rem;
+		}
+
+		.scores {
+			grid-column: 2;
+			grid-row: 1;
+		}
+	}
+</style>

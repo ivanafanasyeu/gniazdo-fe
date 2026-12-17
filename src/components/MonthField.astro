@@ -1,0 +1,56 @@
+---
+import FieldErrors from '@/components/FieldErrors.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import type { Locale } from '@/i18n/locales.ts';
+import { monthNames } from '@/lib/format.ts';
+import type { ReviewError } from '@/lib/review-form.ts';
+
+interface Props {
+	name: 'from' | 'to';
+	label: string;
+	value: string | null | undefined;
+	errors: ReviewError[];
+	locale: Locale;
+}
+
+const OLDEST_YEAR = 1950;
+
+const { name, label, value, errors, locale } = Astro.props;
+const t = useTranslations(locale);
+const [year, month] = value?.split('-') ?? [];
+const thisYear = new Date().getFullYear();
+const oldest = Math.min(OLDEST_YEAR, Number(year ?? OLDEST_YEAR));
+const years = Array.from({ length: thisYear - oldest + 1 }, (_, index) => `${thisYear - index}`);
+---
+
+<fieldset data-field>
+	<legend>{label}</legend>
+	<div class="selects">
+		<select id={`${name}Month`} name={`${name}Month`} aria-label={t('reviewForm.month')}>
+			<option value="">{t('reviewForm.month')}</option>
+			{monthNames(locale).map((text, index) => {
+				const number = `${index + 1}`.padStart(2, '0');
+				return (
+					<option value={number} selected={number === month}>
+						{text}
+					</option>
+				);
+			})}
+		</select>
+		<select name={`${name}Year`} aria-label={t('reviewForm.year')}>
+			<option value="">{t('reviewForm.year')}</option>
+			{years.map((item) => (
+				<option selected={item === year}>{item}</option>
+			))}
+		</select>
+	</div>
+	<FieldErrors {errors} {locale} />
+</fieldset>
+
+<style>
+	.selects {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr;
+		gap: var(--space-2);
+	}
+</style>

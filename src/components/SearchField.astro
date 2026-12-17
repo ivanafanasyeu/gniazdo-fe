@@ -1,0 +1,73 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import type { Locale } from '@/i18n/locales.ts';
+import { MAX_QUERY, MIN_QUERY } from '@/lib/search.ts';
+
+interface Props {
+	locale: Locale;
+	action: string;
+	query?: string;
+	live?: boolean;
+}
+
+const { locale, action, query, live = false } = Astro.props;
+const t = useTranslations(locale);
+---
+
+<form
+	role="search"
+	action={action}
+	autocomplete="off"
+	data-live-search={live ? MIN_QUERY : undefined}
+>
+	<label for="q">{t('search.label')}</label>
+	<div>
+		<input
+			type="search"
+			id="q"
+			name="q"
+			value={query}
+			maxlength={MAX_QUERY}
+			placeholder={t('search.placeholder')}
+			aria-describedby="q-hint"
+		/>
+		<button type="submit">{t('search.submit')}</button>
+	</div>
+	<p id="q-hint">{t('search.hint')}</p>
+</form>
+
+<style>
+	form {
+		display: grid;
+		gap: var(--space-2);
+		max-inline-size: 42.5rem;
+	}
+
+	label {
+		font-size: var(--text-regular);
+	}
+
+	div {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	input {
+		flex: 1;
+		min-inline-size: 0;
+		margin: 0;
+		font-size: var(--text-regular);
+		background-color: var(--input-background);
+	}
+
+	input,
+	button {
+		min-block-size: 3rem;
+	}
+
+	p {
+		margin: 0;
+		font-size: var(--text-7);
+		color: var(--muted-foreground);
+	}
+</style>
