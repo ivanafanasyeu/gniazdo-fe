@@ -22,7 +22,7 @@ Designed first: it is the core flow and the hardest one. Includes a simple heade
 
 Approved for now on 2026-12-15: [prototype](https://claude.ai/artifact/6wuAMZhYb93BypLuEJjk6w) (private link). All five batches are in one prototype so the links between pages work.
 
-Differences from the tables below: browse is only an address search, with no list, filters or sorting; the map comes later.
+Browse has its own mockup with the map: see batch 6.
 
 ## Batch 2: Reading about a building
 
@@ -61,10 +61,24 @@ Home (what it is, search, add a review), about, contact, documents (index and on
 
 ## Batch 6: Browse and map
 
+Mockup of 2026-12-17, waiting for approval: [canvas](https://claude.ai/artifact/Q1t8vvBCBubQFvM1hrrnAX) (private link). Map choice and marker rules: [design.md](design.md#map).
+
+Two separate pages, the same on phones and computers. There is no list of buildings.
+
+- **Search `/browse`**, for people who know the address: country, address, results below, and a link to the map. No map here. The country is required and always has a value, because streets repeat between countries. The city is typed with the address: the search matches every word, and there are too many cities for a select.
+- **Map `/map`**, for people who want to look around. It asks for the visitor's location when it opens and shows their area. If they refuse, don't answer or are outside the supported countries, it shows the whole country, without an error. "Near me" asks again. The country only sets where the map opens: it shows every reviewed building in the visible area, also just across a border.
+
+| Zoom | What the map shows |
+| --- | --- |
+| Country | One label per city with its number of reviewed buildings |
+| City | Reviewed buildings with their scores; a group with a count where there are too many |
+| Street | The same, plus the shapes and house numbers of all buildings from the base map |
+
 | Screen | States to design |
 | --- | --- |
-| Browse `/browse` | address search, no results; later a map of the reviewed buildings in the visible area |
-| Map marker | by rating, no reviews (grey), selected; always with a number, not colour alone |
+| Search `/browse` | empty, results, no results |
+| Map `/map` | country, the visitor's area, street, selected building, loading, failed (leads to the search), no reviewed buildings in the area |
+| Map marker | by rating, selected, focused, group, city: always with a number, not colour alone. The visitor's location: a dot without a number |
 
 ## Decisions
 
@@ -73,33 +87,26 @@ Made on 2026-12-15.
 | # | Question | Decision |
 | --- | --- | --- |
 | D1 | When does someone without an account sign up? | Before writing. They can fill in the form before the email is verified; only publishing waits for it |
-| D2 | Map on phones | List first, with a button that opens the map full screen |
+| D2 | Map on phones | Changed on 2026-12-17: search and map are separate pages on every screen size. It was "list first", and there is no list |
 | D3 | Layout of the review form | One page with collapsible sections; a closed section shows a summary of its answers. Confirmed in the prototype |
 | D4 | Choosing a rating | Numbers 1–5, with a hint where the scale could be unclear ("5 = quiet") |
 | D5 | Background | Cream while developing; white is ready and considered for public pages at launch, see [design.md](design.md) |
 
 ## Later ideas
 
-Not part of the MVP mockups; to be designed separately.
+Not part of the mockups; to be designed separately.
 
-### Expandable map
-
-The map can be opened larger: choose a country, then move around a big map. Two reasons to use it:
-
-- **Finding a building by sight.** For some people this is easier than typing an address.
-- **Comparing an area.** Someone looks at the reviews of several buildings on the map, for example a whole street.
-
-Needs the buildings-by-map-area endpoint (G5 in [backend-gaps.md](backend-gaps.md)) and a map provider.
+- **Adding a review by clicking a building on the map.** The map shows the shapes of buildings without reviews, but they can't be clicked; a link leads to the address search instead. Wait until people ask for it: it needs another endpoint (G5 in [backend-gaps.md](backend-gaps.md)).
 
 ## Where the flow and the backend differ
 
 - The header links only to pages that exist: search, "Add a review", and the account or logging in. Logging out is on the account pages. "About" comes with its page. The language is a select in the header (links in the footer without JavaScript). On phones the links are a second row; a menu button is needed only when there are more.
-- `/browse` is an address search, so the menu says "Search", not "Browse". The mockup's building list with filters and sorting won't be built: people search by street. A map of the reviewed buildings in the visible area comes later (G5).
+- `/browse` is an address search, so the menu says "Search", not "Browse". The mockup's building list with filters and sorting won't be built: people search by street or explore the map. The map is a page of its own, designed in batch 6, and waits for G5.
 - Leaving the review form with unsaved answers (a link or the language select) opens a dialog: stay or leave. Closing the tab, reloading and going back show the browser's own message, because browsers allow no other.
 - The home page has no sample review: an invented one could be taken for a real one.
 - Registration must link to the terms and privacy policy before go-live, once those pages exist.
 - Reviews publish at once, and are held only for an email address or phone number in the text (gniazdo-be ADR 0013).
-- The building page has no map until a provider is chosen, and no "All buildings" link, because there is no list of buildings. The developer is hidden because it can't be entered yet (G8).
+- The building page has no map yet, and no "All buildings" link, because there is no list of buildings. The developer is hidden because it can't be entered yet (G8).
 - Each category score shows how many people rated it, which the mockup doesn't: one rating weighs as much in the overall score as fifty (gniazdo-be ADR 0015).
 - Floors are shown as plain numbers, as they are counted in Poland (0 is street level), with no words like "ground floor". Ukrainian and Belarusian count from 1, so the review form says next to the field that street level is 0.
 - "Report" and "Forgot password?" are in the mockups but stay hidden until the backend has them (G11, G12).

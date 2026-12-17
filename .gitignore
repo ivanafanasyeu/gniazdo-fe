@@ -37,3 +37,6 @@ secrets/
 
 # Claude Code personal settings
 .claude/settings.local.json
+
+# Personal notes
+/TODO.md
