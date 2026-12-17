@@ -26,7 +26,7 @@ for (const locale of locales) {
 		for (const path of paths) {
 			await page.goto(localizePath(path, locale));
 			await expect(page.locator('html')).toHaveAttribute('lang', locale);
-			await expect(page.locator('[aria-current=page]')).toHaveAttribute(
+			await expect(page.getByRole('main').locator('[aria-current=page]')).toHaveAttribute(
 				'href',
 				localizePath(path, locale),
 			);
@@ -176,7 +176,7 @@ test.describe('account deletion', () => {
 		await page.request.post('/api/auth/sign-out');
 
 		await page.goto(link);
-		await page.getByRole('link', { name: 'Polski' }).click();
+		await page.getByLabel(t('site.language')).selectOption('Polski');
 		const pl = useTranslations('pl');
 		await page.route('/api/me/confirm-deletion', (route) => route.abort());
 		await page.getByRole('button', { name: pl('deleteAccount.submit') }).click();

@@ -175,13 +175,20 @@ test.describe('login', () => {
 
 	test('keeps the return address when the language changes', async ({ page }) => {
 		await page.goto('/en/login?return_url=/buildings/1');
-		await page.getByRole('link', { name: 'Polski' }).click();
+		await page.getByLabel(t('site.language')).selectOption('Polski');
 		await expect(page).toHaveURL('/pl/login?return_url=%2Fbuildings%2F1');
 	});
 });
 
 test.describe('without JavaScript', () => {
 	test.use({ javaScriptEnabled: false });
+
+	test('the language can still be changed', async ({ page }) => {
+		await page.goto('/en/login');
+		await page.getByRole('link', { name: 'Polski' }).click();
+		await expect(page).toHaveURL('/pl/login');
+	});
+
 	for (const path of ['/en/login', '/en/registration']) {
 		test(`${path} doesn't put the password in the address`, async ({ page }) => {
 			await page.goto(path);

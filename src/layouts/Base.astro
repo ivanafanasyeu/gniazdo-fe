@@ -23,6 +23,10 @@ const logIn = withReturnUrl(
 	localizePath('/login', locale),
 	logInReturnsHere ? localizePath(path, locale) : undefined,
 );
+const languages = locales.map((item) => ({
+	item,
+	href: withReturnUrl(localizePath(path, item), returnUrl),
+}));
 ---
 
 <!doctype html>
@@ -59,12 +63,12 @@ const logIn = withReturnUrl(
 					</a>
 				))}
 				{user ? (
-					<Fragment>
-						<a href={localizePath('/account', locale)}>{t('nav.account')}</a>
-						<button type="button" class="outline" data-log-out={localizePath('/', locale)}>
-							{t('nav.logOut')}
-						</button>
-					</Fragment>
+					<a
+						href={localizePath('/account', locale)}
+						aria-current={path === '/account' ? 'page' : undefined}
+					>
+						{t('nav.account')}
+					</a>
 				) : (
 					path !== '/login' && (
 						<a class="button outline" href={logIn}>
@@ -73,23 +77,27 @@ const logIn = withReturnUrl(
 					)
 				)}
 			</nav>
+			<select class="language" aria-label={t('site.language')} autocomplete="off" data-language>
+				{languages.map(({ item, href }) => (
+					<option value={href} lang={item} selected={item === locale}>
+						{localeNames[item]}
+					</option>
+				))}
+			</select>
 		</header>
 		<main id="content" class="container">
 			<slot />
 		</main>
 		<footer class="container site-footer">
-			<nav class="languages" aria-label={t('site.language')}>
-				{locales.map((item) => (
-					<a
-						href={withReturnUrl(localizePath(path, item), returnUrl)}
-						lang={item}
-						hreflang={item}
-						aria-current={item === locale ? 'true' : undefined}
-					>
-						{localeNames[item]}
-					</a>
-				))}
-			</nav>
+			<noscript>
+				<nav class="languages" aria-label={t('site.language')}>
+					{languages.map(({ item, href }) => (
+						<a {href} lang={item} hreflang={item}>
+							{localeNames[item]}
+						</a>
+					))}
+				</nav>
+			</noscript>
 			<p class="attribution">
 				{t('site.addresses')} <a href="https://www.openstreetmap.org/copyright">{t('site.osm')}</a>
 			</p>
@@ -98,19 +106,12 @@ const logIn = withReturnUrl(
 </html>
 
 <script>
-	import { api } from '@/lib/api/client.ts';
-
-	const button = document.querySelector<HTMLButtonElement>('[data-log-out]');
-	button?.addEventListener('click', async () => {
-		button.disabled = true;
-		try {
-			const { response } = await api.POST('/api/auth/sign-out');
-			if (response.ok || response.status === 401) {
-				return location.assign(button.dataset['logOut'] ?? '/');
-			}
-		} catch {
-			// Still signed in.
-		}
-		button.disabled = false;
+	// On the document, because the live search replaces the select.
+	document.addEventListener('change', ({ target: select }) => {
+		if (!(select instanceof HTMLSelectElement) || !select.matches('[data-language]')) return;
+		const href = select.value;
+		// Coming back to this page must not show the other language as chosen.
+		select.selectedIndex = [...select.options].findIndex((option) => option.defaultSelected);
+		location.assign(href);
 	});
 </script>

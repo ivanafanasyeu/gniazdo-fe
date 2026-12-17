@@ -83,7 +83,7 @@ for (const [query, message] of [
 test('the language can be changed without losing the search', async ({ page }) => {
 	const address = addressOf(newBuilding());
 	await page.goto(`/en/browse?q=${address}`);
-	await page.getByRole('link', { name: 'Polski' }).click();
+	await page.getByLabel(t('site.language')).selectOption('Polski');
 	await expect(page).toHaveURL(/\/pl\/browse\?q=/);
 	await expect(page.getByRole('listitem').filter({ hasText: address })).toBeVisible();
 });

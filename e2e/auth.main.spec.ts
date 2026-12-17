@@ -13,6 +13,7 @@ for (const locale of locales) {
 		async ({ page }) => {
 			const email = newEmail();
 			const logIn = page.getByRole('link', { name: t('nav.logIn'), exact: true });
+			const account = page.getByRole('link', { name: t('nav.account'), exact: true });
 			const logOut = page.getByRole('button', { name: t('nav.logOut') });
 
 			await page.goto(localizePath('/', locale));
@@ -30,13 +31,14 @@ for (const locale of locales) {
 			await expect(page.getByRole('heading', { name: t('verifyEmail.doneTitle') })).toBeVisible();
 			await expect(page.locator('html')).toHaveAttribute('lang', locale);
 
+			await account.click();
 			await logOut.click();
 			await logIn.click();
 			await page.getByLabel(t('field.email')).fill(email);
 			await page.getByLabel(t('field.password'), { exact: true }).fill(PASSWORD);
 			await page.getByRole('button', { name: t('login.submit') }).click();
 
-			await expect(logOut).toBeVisible();
+			await expect(account).toBeVisible();
 			const me = await (await page.request.get('/api/me')).json();
 			expect(me).toMatchObject({ email, emailVerified: true, language: locale });
 		},

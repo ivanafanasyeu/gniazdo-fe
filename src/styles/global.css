@@ -7,6 +7,16 @@ h3 {
 	text-wrap: balance;
 }
 
+body {
+	display: flex;
+	flex-direction: column;
+	min-block-size: 100dvh;
+}
+
+main {
+	flex: 1 0 auto;
+}
+
 .skip-link {
 	position: absolute;
 	inset-inline-start: var(--space-4);
@@ -61,8 +71,18 @@ h3 {
 	text-underline-offset: 0.4em;
 }
 
+.language {
+	inline-size: auto;
+	margin: 0;
+}
+
 @media (max-width: 40rem) {
+	.language {
+		margin-inline-start: auto;
+	}
+
 	.site-nav {
+		order: 1;
 		flex-basis: 100%;
 		justify-content: space-between;
 	}

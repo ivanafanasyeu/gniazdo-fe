@@ -29,8 +29,8 @@ export function handleLiveSearch(form: HTMLFormElement): void {
 			if (!found) return location.assign(url);
 			status?.replaceChildren(page.querySelector('[data-search-status]')?.textContent.trim() ?? '');
 			results?.replaceChildren(...found.children);
-			const languages = page.querySelector('.languages');
-			if (languages) document.querySelector('.languages')?.replaceWith(languages);
+			const languages = page.querySelector('[data-language]');
+			if (languages) document.querySelector('[data-language]')?.replaceWith(languages);
 			history.replaceState(null, '', url);
 		} catch {
 			if (!signal.aborted) clear();

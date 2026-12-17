@@ -53,7 +53,7 @@ Sets the patterns the later batches reuse: header, footer, review card, score ba
 | Settings | email and its status, delete account (asks for the password, then emails a link) |
 | Delete account `/delete-account` | confirm, done, link expired or used, failed |
 
-Built on 2026-12-17. Differences from the prototype: deleting needs a link from an email (gniazdo-be ADR 0016), except for an unconfirmed address; no language choice (G9, the footer has it).
+Built on 2026-12-17. Differences from the prototype: deleting needs a link from an email (gniazdo-be ADR 0016), except for an unconfirmed address; no language choice (G9, the header has it); logging out is here, not in the header.
 
 ## Batch 5: Home and content pages
 
@@ -93,7 +93,7 @@ Needs the buildings-by-map-area endpoint (G5 in [backend-gaps.md](backend-gaps.m
 
 ## Where the flow and the backend differ
 
-- The header links only to pages that exist: search, "Add a review", the account and logging in or out. "About" comes with its page. On phones the links are a second row; a menu button is needed only when there are more. The languages are in the footer.
+- The header links only to pages that exist: search, "Add a review", and the account or logging in. Logging out is on the account pages. "About" comes with its page. The language is a select in the header (links in the footer without JavaScript). On phones the links are a second row; a menu button is needed only when there are more.
 - `/browse` is an address search, so the menu says "Search", not "Browse". The mockup's building list with filters and sorting won't be built: people search by street. A map of the reviewed buildings in the visible area comes later (G5).
 - The home page has no sample review: an invented one could be taken for a real one.
 - Registration must link to the terms and privacy policy before go-live, once those pages exist.
