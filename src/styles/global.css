@@ -103,12 +103,20 @@ ul.rows {
 
 .rows > li {
 	display: flex;
-	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: center;
-	gap: var(--space-3) var(--space-5);
+	gap: var(--space-4);
 	margin: 0;
 	padding-block: var(--space-4);
+}
+
+.rows > li > :first-child {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.rows > li > :not(:first-child) {
+	flex: none;
 }
 
 .rows > li + li {
@@ -117,6 +125,11 @@ ul.rows {
 
 .rows p {
 	margin-block: var(--space-1) 0;
+}
+
+/* Oat gives icon buttons a width, but the height of the icon. */
+.icon:is(button, .button) {
+	min-block-size: 2.5rem;
 }
 
 /* Oat's `display` on alerts would win over the attribute */

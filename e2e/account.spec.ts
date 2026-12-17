@@ -92,6 +92,29 @@ test.describe('devices', () => {
 });
 
 test.describe('my reviews', () => {
+	test('keeps the buttons beside the address, whatever the length of the text', async ({
+		page,
+	}) => {
+		await signUp(page.request, { verified: true });
+		await postReview(page.request, { building: newBuilding() });
+		await postReview(page.request, {
+			building: newBuilding(),
+			description: 'anna@example.com, +48 600 700 800',
+		});
+		await page.goto('/uk/account/reviews');
+		const rows = page.getByRole('main').getByRole('listitem');
+		await expect(rows).toHaveCount(2);
+		const lefts = new Set<number>();
+		for (const row of await rows.all()) {
+			const text = await row.getByRole('heading').boundingBox();
+			const edit = await row.getByRole('link').last().boundingBox();
+			if (!text || !edit) throw new Error('Not visible');
+			expect(edit.x).toBeGreaterThanOrEqual(text.x + text.width);
+			lefts.add(Math.round(edit.x));
+		}
+		expect(lefts.size).toBe(1);
+	});
+
 	test('shows why a review is held, and deletes it', async ({ page }) => {
 		await signUp(page.request, { verified: true });
 		const { id, building } = await postReview(page.request, {

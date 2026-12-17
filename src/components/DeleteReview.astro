@@ -1,11 +1,13 @@
 ---
+import Trash from '@lucide/astro/icons/trash';
+
 import { useTranslations } from '@/i18n/index.ts';
 import type { Locale } from '@/i18n/locales.ts';
 
 interface Props {
 	id: string;
 	next: string;
-	/** Names the review where the page has several. */
+	/** For a list: an icon instead of text, named after the review. */
 	address?: string;
 	locale: Locale;
 }
@@ -18,12 +20,13 @@ const titleId = `delete-title-${id}`;
 <delete-review data-id={id} data-next={next}>
 	<button
 		type="button"
-		class="outline"
+		class:list={['outline', address && 'icon']}
 		data-variant="danger"
+		title={address && t('review.delete')}
 		aria-label={address && `${t('review.delete')}: ${address}`}
 		data-open
 	>
-		{t('review.delete')}
+		{address ? <Trash size={20} /> : t('review.delete')}
 	</button>
 	<dialog aria-labelledby={titleId}>
 		<header>

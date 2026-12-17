@@ -1,4 +1,6 @@
 ---
+import Pencil from '@lucide/astro/icons/pencil';
+
 import DeleteReview from '@/components/DeleteReview.astro';
 import type { MessageKey } from '@/i18n/en.ts';
 import { useTranslations } from '@/i18n/index.ts';
@@ -18,14 +20,18 @@ if (!Astro.locals.user) return Astro.redirect(withReturnUrl(localizePath('/login
 
 const reviews = found(await createServerApi(Astro.request).GET('/api/me/reviews')) ?? [];
 
+type Review = components['schemas']['Review'];
+
 const t = useTranslations(locale);
 const variants = { published: 'success', held: 'warning', removed: 'danger' } as const;
 const reasons = { email: 'reviews.heldEmail', phone: 'reviews.heldPhone' } as const;
 
-function statusTexts({ status, holdReasons }: components['schemas']['Review']): MessageKey[] {
+function statusTexts({ status, holdReasons }: Review): MessageKey[] {
 	if (status !== 'held') return [`reviews.${status}`];
 	return holdReasons?.length ? holdReasons.map((reason) => reasons[reason]) : ['reviews.held'];
 }
+
+const editText = ({ status }: Review) => t(status === 'held' ? 'review.fix' : 'review.edit');
 ---
 
 <Account {locale} {path}>
@@ -56,11 +62,12 @@ function statusTexts({ status, holdReasons }: components['schemas']['Review']): 
 					<div class="actions">
 						{review.status !== 'removed' && (
 							<a
-								class="button outline"
+								class="button outline icon"
 								href={localizePath(`/reviews/${review.id}/edit`, locale)}
-								aria-label={`${t(review.status === 'held' ? 'review.fix' : 'review.edit')}: ${review.building.address}`}
+								title={editText(review)}
+								aria-label={`${editText(review)}: ${review.building.address}`}
 							>
-								{t(review.status === 'held' ? 'review.fix' : 'review.edit')}
+								<Pencil size={20} />
 							</a>
 						)}
 						<DeleteReview id={review.id} next={here} address={review.building.address} {locale} />
@@ -79,8 +86,7 @@ function statusTexts({ status, holdReasons }: components['schemas']['Review']): 
 
 	.actions {
 		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-3);
+		gap: var(--space-2);
 	}
 
 	.status {
