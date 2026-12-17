@@ -31,6 +31,38 @@ for (const locale of locales) {
 	}
 }
 
+for (const path of ['/en/login', '/en/registration']) {
+	test(`${path} has its form in the middle`, async ({ page }) => {
+		await page.goto(path);
+		const box = await page.locator('form').boundingBox();
+		const width = await page.evaluate(() => document.documentElement.clientWidth);
+		expect(box).not.toBeNull();
+		if (box) expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThanOrEqual(1);
+	});
+}
+
+test('the password can be shown and hidden with the keyboard', async ({ page }) => {
+	await page.goto('/en/login');
+	const password = field(page, 'field.password');
+	const show = page.getByRole('button', { name: t('field.showPassword') });
+	await password.fill(PASSWORD);
+	await password.press('Tab');
+	await expect(show).toBeFocused();
+	await page.keyboard.press('Space');
+	await expect(password).toHaveAttribute('type', 'text');
+	await expect(show).toHaveAttribute('aria-pressed', 'true');
+	await expectAccessible(page);
+	await page.keyboard.press('Space');
+	await expect(password).toHaveAttribute('type', 'password');
+});
+
+test('the icon stays on top while the password field has the focus', async ({ page }) => {
+	await page.goto('/en/login');
+	await field(page, 'field.password').focus();
+	await page.getByRole('button', { name: t('field.showPassword') }).click();
+	await expect(field(page, 'field.password')).toHaveAttribute('type', 'text');
+});
+
 test.describe('registration', () => {
 	test('shows what is wrong with the fields, and recovers', async ({ page }) => {
 		await page.goto('/en/registration');

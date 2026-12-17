@@ -31,7 +31,13 @@ async function mailsTo(request: APIRequestContext, email: string): Promise<{ ID:
 	return (await response.json()).messages;
 }
 
-export async function verificationLink(request: APIRequestContext, email: string, count = 1) {
+export const verificationLink = newestLink;
+
+/** The second mail: the first one confirmed the address. */
+export const deletionLink = (request: APIRequestContext, email: string) =>
+	newestLink(request, email, 2);
+
+async function newestLink(request: APIRequestContext, email: string, count = 1) {
 	await expect.poll(async () => (await mailsTo(request, email)).length).toBe(count);
 	const [newest] = await mailsTo(request, email);
 	const mail = await (await request.get(`${MAILPIT}/api/v1/message/${newest?.ID}`)).json();
@@ -48,4 +54,20 @@ export function newBuilding() {
 		externalId: `W${number}`,
 		location: { lat: 50 + number / 100_000, lng: 19 },
 	};
+}
+
+/** Needs a signed-in user with a confirmed address. */
+export async function createReview(request: APIRequestContext, description = 'Warm in winter.') {
+	const response = await request.post('/api/reviews', {
+		data: {
+			building: newBuilding(),
+			residentType: 'tenant',
+			livedFrom: '2024-03',
+			floor: 2,
+			description,
+			ratings: { comfort: 4 },
+		},
+	});
+	expect(response.status()).toBe(201);
+	return response.json();
 }

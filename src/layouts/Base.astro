@@ -13,9 +13,11 @@ interface Props {
 	locale: Locale;
 	path: `/${string}`;
 	returnUrl?: string | undefined;
+	/** Kept when the language changes. */
+	search?: string;
 }
 
-const { title, locale, path, returnUrl } = Astro.props;
+const { title, locale, path, returnUrl, search = '' } = Astro.props;
 const { user } = Astro.locals;
 const t = useTranslations(locale);
 ---
@@ -41,9 +43,12 @@ const t = useTranslations(locale);
 			</a>
 			<nav class="site-nav" aria-label={t('nav.main')}>
 				{user ? (
-					<button type="button" class="outline" data-log-out={localizePath('/', locale)}>
-						{t('nav.logOut')}
-					</button>
+					<Fragment>
+						<a href={localizePath('/account', locale)}>{t('nav.account')}</a>
+						<button type="button" class="outline" data-log-out={localizePath('/', locale)}>
+							{t('nav.logOut')}
+						</button>
+					</Fragment>
 				) : (
 					path !== '/login' && (
 						<a class="button outline" href={localizePath('/login', locale)}>
@@ -60,7 +65,7 @@ const t = useTranslations(locale);
 			<nav class="languages" aria-label={t('site.language')}>
 				{locales.map((item) => (
 					<a
-						href={withReturnUrl(localizePath(path, item), returnUrl)}
+						href={withReturnUrl(localizePath(path, item), returnUrl) + search}
 						lang={item}
 						hreflang={item}
 						aria-current={item === locale ? 'true' : undefined}

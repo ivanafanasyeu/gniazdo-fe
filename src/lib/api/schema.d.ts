@@ -15,7 +15,7 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
-        /** Delete the account and everything linked to it, immediately */
+        /** Email a link that deletes the account; an unverified account is deleted at once */
         delete: operations["deleteAccount"];
         options?: never;
         head?: never;
@@ -153,6 +153,23 @@ export interface paths {
         post?: never;
         /** End one session */
         delete: operations["revokeSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/confirm-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Delete the account and everything linked to it, with the token from the link */
+        post: operations["confirmDeletion"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -336,6 +353,16 @@ export interface components {
         };
         PasswordConfirmationRequest: {
             password: string;
+        };
+        AccountDeletion: {
+            /**
+             * @description link-sent: confirm with the emailed link. deleted: the email was never verified, so the account is already gone.
+             * @enum {string}
+             */
+            outcome: "link-sent" | "deleted";
+        };
+        ConfirmDeletionRequest: {
+            token: string;
         };
         BuildingLookup: {
             /**
@@ -644,12 +671,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Deleted; every session is signed out */
-            204: {
+            /** @description A new link replaces the previous one */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AccountDeletion"];
+                };
             };
             /** @description VALIDATION_FAILED */
             400: {
@@ -970,6 +999,37 @@ export interface operations {
             };
             /** @description SESSION_NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirmDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Deleted; every session is signed out */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description VALIDATION_FAILED or INVALID_TOKEN (unknown, used or expired) */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

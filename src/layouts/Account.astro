@@ -1,0 +1,76 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import { type Locale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+
+const tabs = [
+	{ path: '/account', label: 'account.details' },
+	{ path: '/account/devices', label: 'account.devices' },
+	{ path: '/account/reviews', label: 'account.reviews' },
+] as const;
+
+interface Props {
+	locale: Locale;
+	path: (typeof tabs)[number]['path'];
+	loadFailed?: boolean;
+}
+
+const { locale, path, loadFailed = false } = Astro.props;
+const t = useTranslations(locale);
+const current = tabs.find((tab) => tab.path === path) ?? tabs[0];
+---
+
+<Base title={`${t(current.label)} · ${t('account.title')}`} {locale} {path}>
+	<div class="account">
+		<h1>{t('account.title')}</h1>
+		<nav class="tabs" aria-label={t('account.title')}>
+			{tabs.map((tab) => (
+				<a
+					href={localizePath(tab.path, locale)}
+					aria-current={tab.path === path ? 'page' : undefined}
+				>
+					{t(tab.label)}
+				</a>
+			))}
+		</nav>
+		{loadFailed ? (
+			<div role="alert" data-variant="danger">
+				{t('account.loadFailed')}
+			</div>
+		) : (
+			<slot />
+		)}
+	</div>
+</Base>
+
+<style>
+	.account {
+		max-inline-size: 48rem;
+		margin-inline: auto;
+		padding-block: var(--space-8);
+	}
+
+	.tabs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+		margin-block-end: var(--space-6);
+		border-block-end: 1px solid var(--border);
+	}
+
+	.tabs a {
+		padding: var(--space-3) var(--space-4);
+		color: inherit;
+		text-decoration: none;
+		border-block-end: 3px solid transparent;
+	}
+
+	.tabs a:hover {
+		background: var(--accent);
+	}
+
+	.tabs a[aria-current] {
+		font-weight: 600;
+		border-color: var(--primary);
+	}
+</style>

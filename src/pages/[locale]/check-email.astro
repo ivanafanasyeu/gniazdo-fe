@@ -23,6 +23,7 @@ const t = useTranslations(locale);
 			{t('checkEmail.sentTo')} <strong class="email">{user.email}</strong>
 		</p>
 		<p>{t('checkEmail.details')}</p>
+		<p>{t('checkEmail.limit')}</p>
 		{returnUrl && (
 			<p>
 				<a class="button" href={returnUrl}>

@@ -50,7 +50,10 @@ Sets the patterns the later batches reuse: header, footer, review card, score ba
 | --- | --- |
 | My reviews | list with status, empty, delete confirmation |
 | Signed-in devices | list, this device, sign out one or all |
-| Settings | email and its status, language, delete account (asks for the password) |
+| Settings | email and its status, delete account (asks for the password, then emails a link) |
+| Delete account `/delete-account` | confirm, done, link expired or used, failed |
+
+Built on 2026-12-17. Differences from the prototype: deleting needs a link from an email (gniazdo-be ADR 0016), except for an unconfirmed address; no language choice (G9, the footer has it); "View", "Edit" and "Add a review" come with their pages.
 
 ## Batch 5: Home and content pages
 
@@ -90,7 +93,7 @@ Needs the buildings-by-map-area endpoint (G5 in [backend-gaps.md](backend-gaps.m
 
 ## Where the flow and the backend differ
 
-- The header links only to pages that exist. The phone menu, "Browse", "About", "Account" and "Add a review" come with their pages; until then signing out is in the header and the languages are in the footer.
+- The header links only to pages that exist. The phone menu, "Browse", "About" and "Add a review" come with their pages; until then signing out is in the header and the languages are in the footer.
 - Registration must link to the terms and privacy policy before go-live, once those pages exist.
 - Reviews publish at once, and are held only for an email address or phone number in the text (gniazdo-be ADR 0013).
 - "Report" and "Forgot password?" are in the mockups but stay hidden until the backend has them (G11, G12).

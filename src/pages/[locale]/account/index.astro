@@ -1,0 +1,115 @@
+---
+import PasswordField from '@/components/PasswordField.astro';
+import ResendLink from '@/components/ResendLink.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import Account from '@/layouts/Account.astro';
+import { withReturnUrl } from '@/lib/return-url.ts';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const path = '/account';
+const { user } = Astro.locals;
+if (!user) {
+	return Astro.redirect(withReturnUrl(localizePath('/login', locale), localizePath(path, locale)));
+}
+
+const t = useTranslations(locale);
+---
+
+<Account {locale} {path}>
+	{!user.emailVerified && (
+		<section class="section">
+			<h2>{t('account.unconfirmedTitle')}</h2>
+			<p>{t('account.unconfirmedText')}</p>
+			<ResendLink {locale} />
+		</section>
+	)}
+	<section class="section">
+		<h2>{t('field.email')}</h2>
+		<p class="email">
+			{user.email}{' '}
+			<span class="badge" data-variant={user.emailVerified ? 'success' : 'warning'}>
+				{t(user.emailVerified ? 'account.confirmed' : 'account.unconfirmed')}
+			</span>
+		</p>
+	</section>
+	<section class="section" data-deletion>
+		<h2>{t('deleteAccount.title')}</h2>
+		<p>{t('deleteAccount.about')}</p>
+		<button type="button" class="outline" data-variant="danger" data-opens="delete-account">
+			{t('deleteAccount.open')}
+		</button>
+	</section>
+	<section class="section" data-link-sent hidden>
+		<h2 tabindex="-1">{t('deleteAccount.sentTitle')}</h2>
+		<p>{t('deleteAccount.sentText')}</p>
+	</section>
+	<dialog id="delete-account" aria-labelledby="delete-account-title">
+		<form method="post" data-next={localizePath('/delete-account?deleted', locale)}>
+			<header>
+				<h2 id="delete-account-title">{t('deleteAccount.dialogTitle')}</h2>
+			</header>
+			<div>
+				<p>{t(user.emailVerified ? 'deleteAccount.linkText' : 'deleteAccount.atOnceText')}</p>
+				<div role="alert" data-variant="danger" data-error="INVALID_PASSWORD" tabindex="-1" hidden>
+					{t('error.wrongPassword')}
+				</div>
+				<div role="alert" data-variant="danger" data-error="UNKNOWN" tabindex="-1" hidden>
+					{t('error.unknown')}
+				</div>
+				<PasswordField {locale} />
+			</div>
+			<footer>
+				<button type="button" class="outline" data-close>
+					{t('dialog.cancel')}
+				</button>
+				<button type="submit" data-variant="danger">
+					{t(user.emailVerified ? 'deleteAccount.sendLink' : 'deleteAccount.submit')}
+				</button>
+			</footer>
+		</form>
+	</dialog>
+</Account>
+
+<style>
+	.email {
+		overflow-wrap: anywhere;
+	}
+</style>
+
+<script>
+	import { api } from '@/lib/api/client.ts';
+	import { connectDialog } from '@/scripts/dialog.ts';
+	import { handleForm } from '@/scripts/form.ts';
+
+	const dialog = document.querySelector<HTMLDialogElement>('#delete-account');
+	const form = dialog?.querySelector('form');
+	if (dialog && form) {
+		connectDialog(dialog);
+		dialog.addEventListener('close', () => {
+			form.reset();
+			for (const alert of form.querySelectorAll<HTMLElement>('[data-error]')) alert.hidden = true;
+		});
+		handleForm(
+			form,
+			async (values) => {
+				const answer = await api.DELETE('/api/me', {
+					body: { password: String(values.get('password')) },
+				});
+				if (answer.response.status === 401) location.reload();
+				return answer;
+			},
+			(data) => {
+				if (data?.outcome === 'deleted') return location.replace(form.dataset['next'] ?? '/');
+				dialog.close();
+				const asked = document.querySelector<HTMLElement>('[data-deletion]');
+				const sent = document.querySelector<HTMLElement>('[data-link-sent]');
+				if (asked) asked.hidden = true;
+				if (sent) sent.hidden = false;
+				sent?.querySelector('h2')?.focus();
+			},
+		);
+	}
+</script>

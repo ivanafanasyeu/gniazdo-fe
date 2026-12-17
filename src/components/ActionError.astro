@@ -1,0 +1,14 @@
+---
+import { useTranslations } from '@/i18n/index.ts';
+import type { Locale } from '@/i18n/locales.ts';
+
+interface Props {
+	locale: Locale;
+}
+
+const t = useTranslations(Astro.props.locale);
+---
+
+<div role="alert" data-variant="danger" data-action-error hidden>
+	{t('error.actionFailed')}
+</div>

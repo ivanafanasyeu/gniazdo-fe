@@ -57,6 +57,14 @@ WCAG AA needs 4.5 for normal text. Check again when a colour changes.
 
 Main text is above 13 everywhere.
 
+## Layout
+
+Forms and the account pages are a column in the middle of the page (`.narrow`, 30rem; account 48rem), with the text aligned left.
+
+## Icons
+
+[Lucide](https://lucide.dev/icons/) (`@lucide/astro`), because Oat has icon buttons but no icons. It renders inline SVG on the server, without browser JavaScript. Import one icon at a time: `@lucide/astro/icons/eye`. A button with only an icon needs an `aria-label`.
+
 ## Type
 
 - **Headings, site name, score badge:** Source Serif 4, weight 600. Fraunces, which the mocks resemble, has no Cyrillic.

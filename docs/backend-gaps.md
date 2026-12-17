@@ -14,7 +14,7 @@ Blocks browse and map. Two ways to ask: by city (list, sorted, with a cursor) an
 
 | # | Gap | Until then |
 | --- | --- | --- |
-| G6 | The verification email is only in English and links to `/verify-email` without a language. Proposal: use the account's `language` for both | The site redirects to the account's language when signed in, otherwise to English |
+| G6 | The verification and account deletion emails are only in English, and link to `/verify-email` and `/delete-account` without a language. Proposal: use the account's `language` for both | The site redirects to the account's language when signed in, otherwise to English |
 | G8 | Developer and managing company can't be entered (Q19), so they're always empty | Rows hidden |
 | G9 | The language of an account can't be changed | Language is only a site setting |
 | G10 | The public Photon server allows one request per second. Address suggestions need more | They will often fail in development. Tests use a fake |
@@ -25,9 +25,9 @@ Blocks browse and map. Two ways to ask: by city (list, sorted, with a cursor) an
 | --- | --- | --- |
 | G11 | Reporting a review, and telling the author why it was removed (DSA) | "Report" is hidden; the removed review doesn't claim an email was sent |
 | G12 | Password reset. `PasswordResetService` in `@nestjs/authentication` already does the hard part | "Forgot password?" is hidden |
-| G13 | Rate limiting. Pages are loaded through the Astro server, so the backend must get the visitor's address from a trusted proxy header, or everyone shares one limit | Nothing |
+| G13 | Rate limiting. Pages are loaded through the Astro server, so the backend must get the visitor's address from a trusted proxy header, or everyone shares one limit. Includes the account deletion email | Nothing |
 | G14 | Somewhere to send speed measurements from real visitors: page type and numbers, no cookies or personal data | Only lab measurements |
-| G15 | Password rules are too weak: sign-up accepts 8 characters and any common password. Proposal, following NIST SP 800-63B: at least 15 characters, refuse common and leaked passwords with their own error code, no rules about capitals or symbols. Same rules for password reset (G12) | The sign-up form asks for 15 characters, but a direct API call can still use 8 |
+| G15 | Common and leaked passwords are accepted. Postponed until after the release (gniazdo-be ADR 0016) | Nothing |
 
 Also proposed for the request metrics planned in gniazdo-be's `TODO.md`: a target, for example 95% of reads under 200 ms with realistic data.
 

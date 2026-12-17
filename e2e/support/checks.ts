@@ -12,6 +12,10 @@ export function collectErrors(page: Page): string[] {
 }
 
 export async function expectAccessible(page: Page) {
+	// A dialog that is still fading in has too little contrast.
+	await page.evaluate(() =>
+		Promise.allSettled(document.getAnimations().map((animation) => animation.finished)),
+	);
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 	const overflow = await page.evaluate(
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,

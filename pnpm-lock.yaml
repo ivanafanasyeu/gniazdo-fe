@@ -14,6 +14,9 @@ importers:
       '@knadh/oat':
         specifier: 1.1.0
         version: 1.1.0
+      '@lucide/astro':
+        specifier: ^1.93.0
+        version: 1.93.0(astro@7.5.1(@types/node@24.19.5)(yaml@2.9.1))
       astro:
         specifier: ^7.5.1
         version: 7.5.1(@types/node@24.19.5)(yaml@2.9.1)
@@ -491,6 +494,11 @@ packages:
 
   '@knadh/oat@1.1.0':
     resolution: {integrity: sha512-6nYrV+a5qiLmcyUeQmvbs6xNECaqRI37x9Ds9K8SN5jgKvJxFL+AlZQDHLELtdtp1wD1pUul29XNv8GI69gzUw==}
+
+  '@lucide/astro@1.93.0':
+    resolution: {integrity: sha512-xx6JThXuBxQGQX+9pMUkY5ZDYTVssKEWjweUL86iHeezgqe0nIyCWE/IQLprHH/+d6MiZ1tUHE8qi4zo4ntcrA==}
+    peerDependencies:
+      astro: ^4 || ^5 || ^6 || ^7
 
   '@napi-rs/wasm-runtime@1.2.7':
     resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==}
@@ -2622,6 +2630,10 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@knadh/oat@1.1.0': {}
+
+  '@lucide/astro@1.93.0(astro@7.5.1(@types/node@24.19.5)(yaml@2.9.1))':
+    dependencies:
+      astro: 7.5.1(@types/node@24.19.5)(yaml@2.9.1)
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:

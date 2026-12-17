@@ -42,11 +42,15 @@ h3 {
 }
 
 .site-nav {
+	display: flex;
+	align-items: center;
+	gap: var(--space-4);
 	margin-inline-start: auto;
 }
 
 .narrow {
 	max-inline-size: 30rem;
+	margin-inline: auto;
 	padding-block: var(--space-8);
 }
 
@@ -56,7 +60,7 @@ h3 {
 }
 
 /* Focused by script for screen readers; not a control. */
-h1[tabindex='-1']:focus {
+:is(h1, h2)[tabindex='-1']:focus {
 	outline: none;
 }
 
@@ -70,6 +74,29 @@ h1[tabindex='-1']:focus {
 	background: var(--section);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-large);
+}
+
+ul.rows {
+	padding-block: 0;
+	list-style: none;
+}
+
+.rows > li {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--space-3) var(--space-5);
+	margin: 0;
+	padding-block: var(--space-4);
+}
+
+.rows > li + li {
+	border-block-start: 1px solid var(--border);
+}
+
+.rows p {
+	margin-block: var(--space-1) 0;
 }
 
 /* Oat's `display` on alerts would win over the attribute */

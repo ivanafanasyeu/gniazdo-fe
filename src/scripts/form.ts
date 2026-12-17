@@ -1,15 +1,16 @@
 import { type Failure, toFailure } from '@/lib/api/failure.ts';
 
-interface Answer {
+interface Answer<T> {
 	response: Response;
+	data?: T;
 	error?: unknown;
 }
 
 /** The texts are already on the page, so browsers don't download the translations. */
-export function handleForm(
+export function handleForm<T>(
 	form: HTMLFormElement,
-	send: (values: FormData) => Promise<Answer>,
-	done: () => void,
+	send: (values: FormData) => Promise<Answer<T>>,
+	done: (data: T | undefined) => void,
 ): void {
 	const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
 	const alerts = [...form.querySelectorAll<HTMLElement>('[data-error]')];
@@ -47,11 +48,14 @@ export function handleForm(
 		if (fields.length > 0) return show({ code: 'VALIDATION_FAILED', fields });
 
 		if (submit) submit.disabled = true;
-		const failure = await send(new FormData(form)).then(
-			({ response, error }) => (response.ok ? undefined : toFailure(error)),
-			toFailure,
-		);
-		if (!failure) return done();
+		let failure: Failure;
+		try {
+			const { response, data, error } = await send(new FormData(form));
+			if (response.ok) return done(data);
+			failure = toFailure(error);
+		} catch (error) {
+			failure = toFailure(error);
+		}
 		if (submit) submit.disabled = false;
 		show(failure);
 	});

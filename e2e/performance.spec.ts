@@ -12,6 +12,7 @@ const pages = [
 	{ path: '/uk', budget: READING },
 	{ path: '/pl/login', budget: FORM },
 	{ path: '/pl/registration', budget: FORM },
+	{ path: '/pl/delete-account?token=x', budget: FORM },
 ];
 
 const RUNS = 5;

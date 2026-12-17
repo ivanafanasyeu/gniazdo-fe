@@ -1,0 +1,101 @@
+---
+import ActionError from '@/components/ActionError.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import Account from '@/layouts/Account.astro';
+import { createServerApi } from '@/lib/api/server.ts';
+import { withReturnUrl } from '@/lib/return-url.ts';
+import { describeBrowser } from '@/lib/user-agent.ts';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const path = '/account/devices';
+if (!Astro.locals.user) {
+	return Astro.redirect(withReturnUrl(localizePath('/login', locale), localizePath(path, locale)));
+}
+
+const { data: sessions } = await createServerApi(Astro.request)
+	.GET('/api/auth/sessions')
+	.catch(() => ({ data: undefined }));
+if (!sessions) Astro.response.status = 502;
+
+const t = useTranslations(locale);
+const day = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : locale, {
+	dateStyle: 'long',
+	timeZone: 'Europe/Warsaw',
+});
+const devices = sessions?.map((session) => ({
+	...session,
+	name: describeBrowser(session.userAgent) ?? t('devices.unknown'),
+	lastActive: day.format(new Date(session.lastActiveAt)),
+}));
+---
+
+<Account {locale} {path} loadFailed={!devices}>
+	<p>{t('devices.intro')}</p>
+	<ActionError {locale} />
+	<ul class="section rows">
+		{devices?.map(({ id, name, current, lastActive, lastActiveAt }) => (
+			<li>
+				<div>
+					<strong>{name}</strong>
+					{current ? (
+						<p>
+							<span class="badge" data-variant="success">
+								{t('devices.current')}
+							</span>
+						</p>
+					) : (
+						<p class="lead">
+							{t('devices.lastActive')} <time datetime={lastActiveAt}>{lastActive}</time>
+						</p>
+					)}
+				</div>
+				{!current && (
+					<button
+						type="button"
+						class="outline"
+						aria-label={`${t('devices.logOut')}: ${name}`}
+						data-log-out-device={id}
+					>
+						{t('devices.logOut')}
+					</button>
+				)}
+			</li>
+		))}
+	</ul>
+	<button type="button" class="outline" data-log-out-everywhere={localizePath('/', locale)}>
+		{t('devices.logOutEverywhere')}
+	</button>
+</Account>
+
+<script>
+	import { api } from '@/lib/api/client.ts';
+	import { runAction } from '@/scripts/action.ts';
+
+	for (const button of document.querySelectorAll<HTMLButtonElement>('[data-log-out-device]')) {
+		const id = button.dataset['logOutDevice'] ?? '';
+		button.addEventListener('click', () =>
+			runAction(
+				button,
+				() => api.DELETE('/api/auth/sessions/{id}', { params: { path: { id } } }),
+				() => location.reload(),
+				({ code }) => {
+					if (code !== 'SESSION_NOT_FOUND') return false;
+					location.reload();
+					return true;
+				},
+			),
+		);
+	}
+
+	const everywhere = document.querySelector<HTMLButtonElement>('[data-log-out-everywhere]');
+	everywhere?.addEventListener('click', () =>
+		runAction(
+			everywhere,
+			() => api.POST('/api/auth/sessions/sign-out-everywhere'),
+			() => location.assign(everywhere.dataset['logOutEverywhere'] ?? '/'),
+		),
+	);
+</script>

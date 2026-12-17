@@ -39,8 +39,8 @@ const { name, label, error, hint, ...input } = Astro.props;
 	}
 
 	.control {
+		position: relative;
 		display: flex;
-		gap: var(--space-2);
 	}
 
 	input {
@@ -49,6 +49,10 @@ const { name, label, error, hint, ...input } = Astro.props;
 		min-block-size: 3rem;
 		margin: 0;
 		background: var(--input-background);
+	}
+
+	input:has(+ button) {
+		padding-inline-end: 3rem;
 	}
 
 	input[aria-invalid='true'] {

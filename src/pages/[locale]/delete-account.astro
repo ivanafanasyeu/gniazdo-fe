@@ -1,0 +1,94 @@
+---
+import ActionError from '@/components/ActionError.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const { searchParams, search } = Astro.url;
+const deleted = searchParams.has('deleted') && !Astro.locals.user;
+const state = deleted ? 'deleted' : searchParams.get('token') ? 'confirm' : 'expired';
+
+const t = useTranslations(locale);
+---
+
+<Base title={t('deleteAccount.title')} {locale} path="/delete-account" {search}>
+	<div class="narrow">
+		{state === 'deleted' && (
+			<section>
+				<h1>{t('deleteAccount.doneTitle')}</h1>
+				<p class="lead">{t('deleteAccount.doneText')}</p>
+				<p>
+					<a class="button" href={localizePath('/', locale)}>
+						{t('nav.home')}
+					</a>
+				</p>
+			</section>
+		)}
+		{state === 'confirm' && (
+			<section data-confirm-deletion={localizePath('/delete-account?deleted', locale)}>
+				<h1>{t('deleteAccount.confirmTitle')}</h1>
+				<p class="lead">{t('deleteAccount.confirmText')}</p>
+				<noscript>
+					<p>{t('deleteAccount.needsScript')}</p>
+				</noscript>
+				<ActionError {locale} />
+				<div class="actions">
+					<button type="button" data-variant="danger">
+						{t('deleteAccount.submit')}
+					</button>
+					<a class="button outline" href={localizePath('/', locale)}>
+						{t('deleteAccount.keep')}
+					</a>
+				</div>
+			</section>
+		)}
+		<section data-expired hidden={state !== 'expired'}>
+			<h1 tabindex="-1">{t('deleteAccount.expiredTitle')}</h1>
+			<p class="lead">{t('deleteAccount.expiredText')}</p>
+			<p>
+				<a class="button" href={localizePath('/account', locale)}>
+					{t('deleteAccount.toAccount')}
+				</a>
+			</p>
+		</section>
+	</div>
+</Base>
+
+<style>
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+</style>
+
+<script>
+	import { api } from '@/lib/api/client.ts';
+	import { runAction } from '@/scripts/action.ts';
+
+	const root = document.querySelector<HTMLElement>('[data-confirm-deletion]');
+	const button = root?.querySelector('button');
+	const token = new URLSearchParams(location.search).get('token');
+	if (root && button && token) {
+		// Only on a click, never on load: mail scanners open links.
+		button.addEventListener('click', () =>
+			runAction(
+				button,
+				() => api.POST('/api/me/confirm-deletion', { body: { token } }),
+				() => location.replace(root.dataset['confirmDeletion'] ?? '/'),
+				({ code }) => {
+					if (code === 'UNKNOWN') return false;
+					history.replaceState(null, '', location.pathname);
+					root.hidden = true;
+					const expired = document.querySelector<HTMLElement>('[data-expired]');
+					if (expired) expired.hidden = false;
+					expired?.querySelector('h1')?.focus();
+					return true;
+				},
+			),
+		);
+	}
+</script>

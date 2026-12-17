@@ -1,0 +1,143 @@
+---
+import ActionError from '@/components/ActionError.astro';
+import type { MessageKey } from '@/i18n/en.ts';
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import Account from '@/layouts/Account.astro';
+import type { components } from '@/lib/api/schema.d.ts';
+import { createServerApi } from '@/lib/api/server.ts';
+import { withReturnUrl } from '@/lib/return-url.ts';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const path = '/account/reviews';
+if (!Astro.locals.user) {
+	return Astro.redirect(withReturnUrl(localizePath('/login', locale), localizePath(path, locale)));
+}
+
+const { data: reviews } = await createServerApi(Astro.request)
+	.GET('/api/me/reviews')
+	.catch(() => ({ data: undefined }));
+if (!reviews) Astro.response.status = 502;
+
+const t = useTranslations(locale);
+const variants = { published: 'success', held: 'warning', removed: 'danger' } as const;
+const reasons = { email: 'reviews.heldEmail', phone: 'reviews.heldPhone' } as const;
+
+function statusTexts({ status, holdReasons }: components['schemas']['Review']): MessageKey[] {
+	if (status !== 'held') return [`reviews.${status}`];
+	return holdReasons?.length ? holdReasons.map((reason) => reasons[reason]) : ['reviews.held'];
+}
+---
+
+<Account {locale} {path} loadFailed={!reviews}>
+	<ActionError {locale} />
+	{reviews?.length === 0 ? (
+		<section class="section">
+			<h2>{t('reviews.emptyTitle')}</h2>
+			<p>{t('reviews.emptyText')}</p>
+		</section>
+	) : (
+		<ul class="section rows">
+			{reviews?.map((review) => (
+				<li>
+					<div>
+						<h2 lang="pl">{review.building.address}</h2>
+						{statusTexts(review).map((key) => (
+							<p class="status" data-variant={variants[review.status]}>
+								{t(key)}
+							</p>
+						))}
+					</div>
+					<button
+						type="button"
+						class="outline"
+						data-variant="danger"
+						aria-label={`${t('reviews.delete')}: ${review.building.address}`}
+						data-opens="delete-review"
+						data-review={review.id}
+						data-address={review.building.address}
+					>
+						{t('reviews.delete')}
+					</button>
+				</li>
+			))}
+		</ul>
+	)}
+	<dialog id="delete-review" aria-labelledby="delete-review-title">
+		<header>
+			<h2 id="delete-review-title">{t('reviews.dialogTitle')}</h2>
+		</header>
+		<div>
+			<p>
+				<strong lang="pl" data-dialog-address></strong>
+			</p>
+			<p>{t('reviews.dialogText')}</p>
+		</div>
+		<footer>
+			<button type="button" class="outline" data-close>
+				{t('dialog.cancel')}
+			</button>
+			<button type="button" data-variant="danger" data-confirm>
+				{t('reviews.confirm')}
+			</button>
+		</footer>
+	</dialog>
+</Account>
+
+<style>
+	h2 {
+		margin: 0;
+		font-size: var(--text-4);
+	}
+
+	dialog p:last-child,
+	.status {
+		margin-block-end: 0;
+	}
+
+	.status {
+		font-weight: 600;
+	}
+
+	.status[data-variant='success'] {
+		color: var(--success);
+	}
+
+	.status[data-variant='warning'] {
+		color: var(--warning);
+	}
+
+	.status[data-variant='danger'] {
+		color: var(--danger);
+	}
+</style>
+
+<script>
+	import { api } from '@/lib/api/client.ts';
+	import { runAction } from '@/scripts/action.ts';
+	import { connectDialog } from '@/scripts/dialog.ts';
+
+	const dialog = document.querySelector<HTMLDialogElement>('#delete-review');
+	const confirm = dialog?.querySelector<HTMLButtonElement>('[data-confirm]');
+	const address = dialog?.querySelector('[data-dialog-address]');
+	if (dialog && confirm && address) {
+		let id = '';
+		for (const button of document.querySelectorAll<HTMLButtonElement>('[data-review]')) {
+			button.addEventListener('click', () => {
+				id = button.dataset['review'] ?? '';
+				address.textContent = button.dataset['address'] ?? '';
+			});
+		}
+		connectDialog(dialog);
+		confirm.addEventListener('click', async () => {
+			await runAction(
+				confirm,
+				() => api.DELETE('/api/reviews/{id}', { params: { path: { id } } }),
+				() => location.reload(),
+			);
+			dialog.close();
+		});
+	}
+</script>
