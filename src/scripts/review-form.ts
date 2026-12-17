@@ -9,7 +9,7 @@ const month = (year: string, number: string) => (year && number ? `${number}.${y
 const label = (input: HTMLElement) => input.closest('label')?.textContent?.trim() ?? '';
 
 /** The texts are already on the page, so browsers don't download the translations. */
-export function handleReviewForm(form: HTMLFormElement): void {
+export function handleReviewForm(form: HTMLFormElement, onSaved: () => void): void {
 	const all = <T extends HTMLElement>(selector: string) => [...form.querySelectorAll<T>(selector)];
 	const one = <T extends HTMLElement>(selector: string) => form.querySelector<T>(selector);
 	const submit = one<HTMLButtonElement>('button[type=submit]');
@@ -158,7 +158,10 @@ export function handleReviewForm(form: HTMLFormElement): void {
 			const { data, error, response } = id
 				? await api.PUT('/api/reviews/{id}', { params: { path: { id } }, body: review })
 				: await api.POST('/api/reviews', { body: { ...review, building: JSON.parse(building) } });
-			if (data) return location.assign(next.replace('{id}', data.id));
+			if (data) {
+				onSaved();
+				return location.assign(next.replace('{id}', data.id));
+			}
 			showFailure(toFailure(error), response.status);
 		} catch (error) {
 			showFailure(toFailure(error));

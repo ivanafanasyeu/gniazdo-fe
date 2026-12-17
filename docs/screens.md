@@ -14,7 +14,7 @@ Designed first: it is the core flow and the hardest one. Includes a simple heade
 | --- | --- |
 | Find the building | typing, suggestions, no match, building is new to gniazdo, search unavailable |
 | Review form | tenant or owner, dates, floor, side, 11 optional ratings (at least one), text with a counter and "no personal data" hint |
-| Form problems | field errors, email not verified yet, already reviewed this building (go to edit), country not supported |
+| Form problems | field errors, leaving with unsaved answers, email not verified yet, already reviewed this building (go to edit), country not supported |
 | Result | published, held because of an email or phone number (how to fix it) |
 | Edit review | filled in, building can't change, removed by moderation |
 
@@ -95,6 +95,7 @@ Needs the buildings-by-map-area endpoint (G5 in [backend-gaps.md](backend-gaps.m
 
 - The header links only to pages that exist: search, "Add a review", and the account or logging in. Logging out is on the account pages. "About" comes with its page. The language is a select in the header (links in the footer without JavaScript). On phones the links are a second row; a menu button is needed only when there are more.
 - `/browse` is an address search, so the menu says "Search", not "Browse". The mockup's building list with filters and sorting won't be built: people search by street. A map of the reviewed buildings in the visible area comes later (G5).
+- Leaving the review form with unsaved answers (a link or the language select) opens a dialog: stay or leave. Closing the tab, reloading and going back show the browser's own message, because browsers allow no other.
 - The home page has no sample review: an invented one could be taken for a real one.
 - Registration must link to the terms and privacy policy before go-live, once those pages exist.
 - Reviews publish at once, and are held only for an email address or phone number in the text (gniazdo-be ADR 0013).

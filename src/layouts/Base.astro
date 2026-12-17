@@ -112,6 +112,7 @@ const languages = locales.map((item) => ({
 		const href = select.value;
 		// Coming back to this page must not show the other language as chosen.
 		select.selectedIndex = [...select.options].findIndex((option) => option.defaultSelected);
-		location.assign(href);
+		const change = new CustomEvent('language-change', { cancelable: true, detail: href });
+		if (document.dispatchEvent(change)) location.assign(href);
 	});
 </script>

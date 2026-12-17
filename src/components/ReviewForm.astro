@@ -330,13 +330,29 @@ const firstInput: Record<ReviewError, string> = {
 			<p class="hint">{t('reviewForm.after')}</p>
 		</form>
 	</div>
+	<dialog id="leave-form" aria-labelledby="leave-form-title" aria-describedby="leave-form-text">
+		<header>
+			<h2 id="leave-form-title">{t('reviewForm.leaveTitle')}</h2>
+			<p id="leave-form-text">{t('reviewForm.leaveText')}</p>
+		</header>
+		<footer>
+			<button type="button" class="outline" data-close>
+				{t('reviewForm.stayHere')}
+			</button>
+			<button type="button" data-variant="danger" data-leave>
+				{t('reviewForm.leave')}
+			</button>
+		</footer>
+	</dialog>
 </Base>
 
 <script>
+	import { guardAnswers } from '@/scripts/leave-guard.ts';
 	import { handleReviewForm } from '@/scripts/review-form.ts';
 
 	const form = document.querySelector<HTMLFormElement>('[data-review-form]');
-	if (form) handleReviewForm(form);
+	const dialog = document.querySelector<HTMLDialogElement>('#leave-form');
+	if (form && dialog) handleReviewForm(form, guardAnswers(form, dialog));
 </script>
 
 <style>
@@ -348,9 +364,15 @@ const firstInput: Record<ReviewError, string> = {
 
 	h1,
 	aside,
+	dialog :is(h2, p),
 	form p,
 	.actions {
 		margin: 0;
+	}
+
+	dialog footer {
+		flex-wrap: wrap;
+		margin-block-start: var(--space-5);
 	}
 
 	form {

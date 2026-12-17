@@ -219,3 +219,89 @@ test('deleting can be cancelled', async ({ page }) => {
 	await expect(remove).toBeFocused();
 	expect((await page.request.get(`/api/reviews/${id}`)).status()).toBe(200);
 });
+
+const leaveDialog = (page: Page) => page.getByRole('dialog', { name: t('reviewForm.leaveTitle') });
+const languageSelect = (page: Page) => page.getByRole('combobox', { name: t('site.language') });
+const stay = (page: Page) =>
+	leaveDialog(page)
+		.getByRole('button', { name: t('reviewForm.stayHere') })
+		.click();
+const leave = (page: Page) =>
+	leaveDialog(page)
+		.getByRole('button', { name: t('reviewForm.leave') })
+		.click();
+
+test.describe('leaving the form', () => {
+	test('asks before the answers are lost', async ({ page, baseURL }) => {
+		const path = createPath(await someBuilding(baseURL));
+		await signUp(page.request, { verified: true });
+		await page.goto(path);
+		await fillInMinimum(page);
+
+		await languageSelect(page).selectOption('Polski');
+		await expect(leaveDialog(page)).toBeVisible();
+		await expectAccessible(page);
+		await stay(page);
+		await expect(leaveDialog(page)).toBeHidden();
+		await expect(page).toHaveURL(path);
+		await expect(languageSelect(page).locator('option:checked')).toHaveText('English');
+		await expect(page.locator('summary').nth(1)).toContainText('Rated: 1 of 11');
+
+		const account = page.getByRole('banner').getByRole('link', { name: t('nav.account') });
+		await account.click();
+		await page.keyboard.press('Escape');
+		await expect(leaveDialog(page)).toBeHidden();
+		await expect(account).toBeFocused();
+		await expect(page).toHaveURL(path);
+
+		const browserWarnings: string[] = [];
+		page.on('dialog', (warning) => {
+			browserWarnings.push(warning.type());
+			void warning.accept();
+		});
+		await languageSelect(page).selectOption('Polski');
+		await leave(page);
+		await expect(page).toHaveURL(path.replace('/en/', '/pl/'));
+		expect(browserWarnings).toEqual([]);
+	});
+
+	test('the browser warns before the page is reloaded', async ({ page, baseURL }) => {
+		await signUp(page.request, { verified: true });
+		await page.goto(createPath(await someBuilding(baseURL)));
+		await fillInMinimum(page);
+		const warning = page.waitForEvent('dialog');
+		const reload = page.reload();
+		expect((await warning).type()).toBe('beforeunload');
+		await (await warning).accept();
+		await reload;
+	});
+
+	test('does not ask when nothing changed or the changes are saved', async ({ page }) => {
+		await signUp(page.request, { verified: true });
+		const { id } = await postReview(page.request, {
+			building: newBuilding(),
+			description: 'Quiet.\nWarm.',
+		});
+		const browserWarnings: string[] = [];
+		page.on('dialog', (warning) => {
+			browserWarnings.push(warning.type());
+			void warning.accept();
+		});
+		await page.goto(`/en/reviews/${id}/edit`);
+		const floor = page.getByLabel(t('reviewForm.floor'));
+		const before = await floor.inputValue();
+		await floor.fill('9');
+		await floor.fill(before);
+		await page.getByRole('link', { name: t('reviewForm.cancel') }).click();
+		await expect(page).toHaveURL(`/en/reviews/${id}`);
+
+		await page.goto(`/en/reviews/${id}/edit`);
+		await floor.fill('9');
+		await page.getByRole('link', { name: t('reviewForm.cancel') }).click();
+		await expect(leaveDialog(page)).toBeVisible();
+		await stay(page);
+		await page.getByRole('button', { name: t('reviewForm.save') }).click();
+		await expect(page).toHaveURL(`/en/reviews/${id}?published`);
+		expect(browserWarnings).toEqual([]);
+	});
+});

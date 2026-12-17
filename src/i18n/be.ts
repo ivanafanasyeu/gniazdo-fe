@@ -195,6 +195,10 @@ export const be: Messages = {
 	'reviewForm.publish': 'Апублікаваць водгук',
 	'reviewForm.save': 'Захаваць змены',
 	'reviewForm.cancel': 'Скасаваць',
+	'reviewForm.leaveTitle': 'Пакінуць гэту старонку?',
+	'reviewForm.leaveText': 'Уведзенае тут не захавана і будзе страчана.',
+	'reviewForm.stayHere': 'Застацца',
+	'reviewForm.leave': 'Пакінуць',
 	'reviewForm.after':
 		'Водгук з’явіцца адразу, без вашага імя і адраса пошты. Пазней яго можна змяніць або выдаліць.',
 	'reviewForm.rulesTitle': 'Перад публікацыяй',

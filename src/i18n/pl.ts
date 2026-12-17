@@ -195,6 +195,10 @@ export const pl: Messages = {
 	'reviewForm.publish': 'Opublikuj opinię',
 	'reviewForm.save': 'Zapisz zmiany',
 	'reviewForm.cancel': 'Anuluj',
+	'reviewForm.leaveTitle': 'Opuścić tę stronę?',
+	'reviewForm.leaveText': 'To, co tu wpisano, nie jest zapisane i przepadnie.',
+	'reviewForm.stayHere': 'Zostań',
+	'reviewForm.leave': 'Opuść',
 	'reviewForm.after':
 		'Opinia pojawi się od razu, bez Twojego imienia i adresu e-mail. Możesz ją później zmienić lub usunąć.',
 	'reviewForm.rulesTitle': 'Zanim opublikujesz',

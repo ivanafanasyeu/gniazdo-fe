@@ -195,6 +195,10 @@ export const uk: Messages = {
 	'reviewForm.publish': 'Опублікувати відгук',
 	'reviewForm.save': 'Зберегти зміни',
 	'reviewForm.cancel': 'Скасувати',
+	'reviewForm.leaveTitle': 'Покинути цю сторінку?',
+	'reviewForm.leaveText': 'Введене тут не збережено й буде втрачено.',
+	'reviewForm.stayHere': 'Залишитися',
+	'reviewForm.leave': 'Покинути',
 	'reviewForm.after':
 		'Відгук з’явиться одразу, без вашого імені та адреси пошти. Пізніше його можна змінити або видалити.',
 	'reviewForm.rulesTitle': 'Перед публікацією',

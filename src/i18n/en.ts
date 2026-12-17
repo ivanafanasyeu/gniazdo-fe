@@ -194,6 +194,10 @@ export const en = {
 	'reviewForm.publish': 'Publish review',
 	'reviewForm.save': 'Save changes',
 	'reviewForm.cancel': 'Cancel',
+	'reviewForm.leaveTitle': 'Leave this page?',
+	'reviewForm.leaveText': 'What you’ve entered here isn’t saved and will be lost.',
+	'reviewForm.stayHere': 'Stay',
+	'reviewForm.leave': 'Leave',
 	'reviewForm.after':
 		'Your review appears straight away, without your name or email. You can edit or delete it later.',
 	'reviewForm.rulesTitle': 'Before you publish',
