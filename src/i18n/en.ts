@@ -27,6 +27,25 @@ export const en = {
 	'login.wrong': 'Wrong email or password.',
 	'login.noAccount': 'No account yet?',
 	'login.toRegistration': 'Create one',
+	'login.forgot': 'Forgot password?',
+	'login.passwordChanged':
+		'Your password is changed, and you’re logged out everywhere. Log in with the new one.',
+	'forgotPassword.title': 'Reset your password',
+	'forgotPassword.intro':
+		'Enter the email address of your account, and we’ll send you a link to choose a new password.',
+	'forgotPassword.submit': 'Send the link',
+	'forgotPassword.sentTitle': 'Check your inbox',
+	'forgotPassword.sentText':
+		'If this address has an account, we sent it a link that works for 1 hour. No email? Check your spam folder.',
+	'resetPassword.title': 'Choose a new password',
+	'resetPassword.intro':
+		'Afterwards you’re logged out on every device, and you can log in with the new password.',
+	'resetPassword.submit': 'Save the password',
+	'resetPassword.needsScript': 'Turn on JavaScript to choose a new password.',
+	'resetPassword.expiredTitle': 'This link no longer works',
+	'resetPassword.expiredText':
+		'It has expired or has already been used. We can send you a new one.',
+	'resetPassword.newLink': 'Get a new link',
 	'checkEmail.title': 'Check your inbox',
 	'checkEmail.sentTo': 'We sent a link to',
 	'checkEmail.details': 'The link works for 24 hours. No email? Check your spam folder.',

@@ -2,7 +2,15 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { useTranslations } from '../src/i18n/index.ts';
 import { locales, localizePath } from '../src/i18n/locales.ts';
-import { newEmail, PASSWORD, signUp, verificationLink } from './support/backend.ts';
+import {
+	mailCount,
+	newEmail,
+	PASSWORD,
+	requestReset,
+	resetLink,
+	signUp,
+	verificationLink,
+} from './support/backend.ts';
 import { collectErrors, expectAccessible } from './support/checks.ts';
 
 const t = useTranslations('en');
@@ -15,10 +23,19 @@ async function fillIn(page: Page, email: string, password: string) {
 }
 const register = (page: Page) =>
 	page.getByRole('button', { name: t('registration.submit') }).click();
+const submitEmail = (page: Page) =>
+	page.getByRole('button', { name: t('forgotPassword.submit') }).click();
+const save = (page: Page) => page.getByRole('button', { name: t('resetPassword.submit') }).click();
 const logIn = (page: Page) => page.getByRole('button', { name: t('login.submit') }).click();
 
 for (const locale of locales) {
-	for (const path of ['/registration', '/login', '/verify-email'] as const) {
+	for (const path of [
+		'/registration',
+		'/login',
+		'/verify-email',
+		'/forgot-password',
+		'/reset-password',
+	] as const) {
 		test(`${localizePath(path, locale)} has no console or accessibility errors`, async ({
 			page,
 		}) => {
@@ -167,7 +184,7 @@ test.describe('login', () => {
 
 	test('a signed-in visitor has nothing to do here', async ({ page }) => {
 		await signUp(page.request);
-		for (const path of ['/en/login', '/en/registration']) {
+		for (const path of ['/en/login', '/en/registration', '/en/forgot-password']) {
 			await page.goto(`${path}?return_url=/uk`);
 			await expect(page).toHaveURL('/uk');
 		}
@@ -187,6 +204,13 @@ test.describe('without JavaScript', () => {
 		await page.goto('/en/login');
 		await page.getByRole('link', { name: 'Polski' }).click();
 		await expect(page).toHaveURL('/pl/login');
+	});
+
+	test("the new password isn't put in the address", async ({ page }) => {
+		await page.goto('/en/reset-password?token=anything');
+		await field(page, 'field.password').fill(PASSWORD);
+		await page.locator('form button[type=submit]').click();
+		expect(page.url()).not.toContain('correct');
 	});
 
 	for (const path of ['/en/login', '/en/registration']) {
@@ -247,6 +271,118 @@ test.describe('email confirmation', () => {
 		await signUp(page.request, { verified: true });
 		await page.goto('/en/check-email?return_url=/pl');
 		await expect(page).toHaveURL('/pl');
+	});
+});
+
+test.describe('password reset', () => {
+	const newPassword = 'quiet river under the bridge';
+
+	test('answers the same whether or not the address has an account', async ({
+		page,
+		playwright,
+		baseURL,
+	}) => {
+		const other = await playwright.request.newContext({ baseURL: baseURL ?? '' });
+		const { email } = await signUp(other);
+		await other.dispose();
+		const unknown = newEmail();
+
+		const answers = [];
+		for (const address of [unknown, email]) {
+			await page.goto('/en/forgot-password');
+			await field(page, 'field.email').fill(address);
+			await submitEmail(page);
+			const sent = page.getByRole('heading', { name: t('forgotPassword.sentTitle') });
+			await expect(sent).toBeFocused();
+			await expectAccessible(page);
+			answers.push(await page.locator('main').innerText());
+		}
+		expect(answers[0]).toBe(answers[1]);
+
+		await resetLink(page.request, email);
+		expect(await mailCount(page.request, unknown)).toBe(0);
+	});
+
+	test('checks the email address before sending', async ({ page }) => {
+		await page.goto('/en/forgot-password');
+		await field(page, 'field.email').fill('anna@');
+		await submitEmail(page);
+		await expect(field(page, 'field.email')).toBeFocused();
+		await expect(field(page, 'field.email')).toHaveAccessibleDescription(t('error.email'));
+	});
+
+	test('needs a new password of at least 15 characters', async ({ page }) => {
+		const { email } = await signUp(page.request, { verified: true });
+		await requestReset(page.request, email);
+		await page.goto(await resetLink(page.request, email));
+		await expectAccessible(page);
+
+		const password = field(page, 'field.password');
+		await expect(password).toHaveAccessibleDescription(t('field.passwordHint'));
+		await password.fill('x'.repeat(14));
+		await save(page);
+		await expect(password).toBeFocused();
+		await expect(password).toHaveAccessibleDescription(t('error.newPassword'));
+
+		await password.fill(newPassword);
+		await save(page);
+		await expect(page).toHaveURL('/en/login?reset');
+	});
+
+	test('logs out everywhere, and the old password no longer works', async ({ page }) => {
+		const { email } = await signUp(page.request, { verified: true });
+		await requestReset(page.request, email);
+		await page.goto(await resetLink(page.request, email));
+		await field(page, 'field.password').fill(newPassword);
+		await save(page);
+		await expect(page.getByText(t('login.passwordChanged'))).toBeVisible();
+		await expectAccessible(page);
+		expect((await page.request.get('/api/me')).status()).toBe(401);
+
+		await page.goto('/en/login');
+		await fillIn(page, email, PASSWORD);
+		await logIn(page);
+		await expect(page.getByRole('alert')).toHaveText(t('login.wrong'));
+	});
+
+	test('a used link no longer works, and leads to a new one', async ({ page }) => {
+		const { email } = await signUp(page.request, { verified: true });
+		await requestReset(page.request, email);
+		const link = await resetLink(page.request, email);
+		await page.goto(link);
+		await field(page, 'field.password').fill(newPassword);
+		await save(page);
+		await expect(page).toHaveURL('/en/login?reset');
+
+		await page.goto(link);
+		await field(page, 'field.password').fill('another quiet river bridge');
+		await save(page);
+		const expired = page.getByRole('heading', { name: t('resetPassword.expiredTitle') });
+		await expect(expired).toBeFocused();
+		await expect(page).toHaveURL('/en/reset-password');
+		await expectAccessible(page);
+
+		await page.getByRole('link', { name: t('resetPassword.newLink') }).click();
+		await expect(page).toHaveURL('/en/forgot-password');
+	});
+
+	test('without a link there is nothing to reset', async ({ page }) => {
+		await page.goto('/en/reset-password');
+		await expect(
+			page.getByRole('heading', { name: t('resetPassword.expiredTitle') }),
+		).toBeVisible();
+		await expect(field(page, 'field.password')).toBeHidden();
+	});
+
+	test('keeps the password when the backend is down', async ({ page }) => {
+		await page.route('/api/auth/reset-password', (route) =>
+			route.fulfill({ status: 502, body: 'oops' }),
+		);
+		await page.goto('/en/reset-password?token=anything');
+		await field(page, 'field.password').fill(newPassword);
+		await save(page);
+		await expect(page.getByRole('alert')).toContainText(t('error.unknown'));
+		await expect(field(page, 'field.password')).toHaveValue(newPassword);
 	});
 });
 

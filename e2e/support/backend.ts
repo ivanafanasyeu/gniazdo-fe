@@ -42,9 +42,32 @@ export const deletionLink = (request: APIRequestContext, email: string) =>
 
 async function newestLink(request: APIRequestContext, email: string, count = 1) {
 	await expect.poll(async () => (await mailsTo(request, email)).length).toBe(count);
+	const link = await linkInNewest(request, email);
+	if (!link) throw new Error('No link in the mail');
+	return link;
+}
+
+async function linkInNewest(request: APIRequestContext, email: string) {
 	const [newest] = await mailsTo(request, email);
-	const mail = await (await request.get(`${MAILPIT}/api/v1/message/${newest?.ID}`)).json();
-	const link = /https?:\/\/\S+/.exec(mail.Text)?.[0];
+	if (!newest) return undefined;
+	const mail = await (await request.get(`${MAILPIT}/api/v1/message/${newest.ID}`)).json();
+	return /https?:\/\/\S+/.exec(mail.Text)?.[0];
+}
+
+export const mailCount = async (request: APIRequestContext, email: string) =>
+	(await mailsTo(request, email)).length;
+
+export async function requestReset(request: APIRequestContext, email: string) {
+	const response = await request.post('/api/auth/forgot-password', { data: { email } });
+	expect(response.status()).toBe(204);
+}
+
+/** Whether the address was confirmed changes how many mails came before it. */
+export async function resetLink(request: APIRequestContext, email: string) {
+	let link: string | undefined;
+	await expect
+		.poll(async () => (link = await linkInNewest(request, email)))
+		.toContain('/reset-password?token=');
 	if (!link) throw new Error('No link in the mail');
 	return link;
 }

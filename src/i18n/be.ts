@@ -29,6 +29,24 @@ export const be: Messages = {
 	'login.wrong': 'Няправільны адрас або пароль.',
 	'login.noAccount': 'Яшчэ няма ўліковага запісу?',
 	'login.toRegistration': 'Стварыце яго',
+	'login.forgot': 'Забыліся пароль?',
+	'login.passwordChanged':
+		'Пароль зменены, і вы выйшлі на ўсіх прыладах. Увайдзіце з новым паролем.',
+	'forgotPassword.title': 'Аднаўленне пароля',
+	'forgotPassword.intro':
+		'Увядзіце адрас свайго ўліковага запісу, і мы адправім спасылку, каб выбраць новы пароль.',
+	'forgotPassword.submit': 'Адправіць спасылку',
+	'forgotPassword.sentTitle': 'Праверце пошту',
+	'forgotPassword.sentText':
+		'Калі з гэтым адрасам ёсць уліковы запіс, мы адправілі на яго спасылку, якая дзейнічае 1 гадзіну. Не бачыце ліста? Праверце спам.',
+	'resetPassword.title': 'Выберыце новы пароль',
+	'resetPassword.intro':
+		'Пасля гэтага вы выйдзеце на ўсіх прыладах і зможаце ўвайсці з новым паролем.',
+	'resetPassword.submit': 'Захаваць пароль',
+	'resetPassword.needsScript': 'Уключыце JavaScript, каб выбраць новы пароль.',
+	'resetPassword.expiredTitle': 'Гэтая спасылка ўжо не дзейнічае',
+	'resetPassword.expiredText': 'Яна састарэла або ўжо выкарыстана. Мы можам адправіць новую.',
+	'resetPassword.newLink': 'Атрымаць новую спасылку',
 	'checkEmail.title': 'Праверце пошту',
 	'checkEmail.sentTo': 'Мы адправілі спасылку на адрас',
 	'checkEmail.details': 'Спасылка дзейнічае 24 гадзіны. Не бачыце ліста? Праверце спам.',

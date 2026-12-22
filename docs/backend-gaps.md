@@ -33,8 +33,7 @@ The map also needs a place to host its file ([design.md](design.md#map)), which 
 | # | Gap | Until then |
 | --- | --- | --- |
 | G11 | Reporting a review, and telling the author why it was removed (DSA) | "Report" is hidden; the removed review doesn't claim an email was sent |
-| G12 | Password reset. `PasswordResetService` in `@nestjs/authentication` already does the hard part | "Forgot password?" is hidden |
-| G13 | Rate limiting. Pages are loaded through the Astro server, so the backend must get the visitor's address from a trusted proxy header, or everyone shares one limit. Includes the account deletion email | Nothing |
+| G13 | Rate limiting. Pages are loaded through the Astro server, so the backend must get the visitor's address from a trusted proxy header, or everyone shares one limit. Includes the account deletion and password reset emails | Nothing |
 | G14 | Somewhere to send speed measurements from real visitors: page type and numbers, no cookies or personal data | Only lab measurements |
 | G15 | Common and leaked passwords are accepted. Postponed until after the release (gniazdo-be ADR 0016) | Nothing |
 

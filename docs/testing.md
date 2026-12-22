@@ -27,6 +27,7 @@ Tagged `@main`; `pnpm test:e2e:main` runs only these.
 | M4 | Edit a held review → it is published; delete a review | |
 | M5 | Delete the account → its reviews are gone | |
 | M6 | Find a building → read its scores and reviews | |
+| M7 | Forgot password → open the link in the email → new password → log in with it | |
 
 ## Running the tests
 

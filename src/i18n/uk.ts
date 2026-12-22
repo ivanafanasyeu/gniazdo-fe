@@ -29,6 +29,24 @@ export const uk: Messages = {
 	'login.wrong': 'Неправильна адреса або пароль.',
 	'login.noAccount': 'Ще немає облікового запису?',
 	'login.toRegistration': 'Створіть його',
+	'login.forgot': 'Забули пароль?',
+	'login.passwordChanged':
+		'Пароль змінено, і ви вийшли на всіх пристроях. Увійдіть із новим паролем.',
+	'forgotPassword.title': 'Відновлення пароля',
+	'forgotPassword.intro':
+		'Введіть адресу свого облікового запису, і ми надішлемо посилання, щоб вибрати новий пароль.',
+	'forgotPassword.submit': 'Надіслати посилання',
+	'forgotPassword.sentTitle': 'Перевірте пошту',
+	'forgotPassword.sentText':
+		'Якщо з цією адресою є обліковий запис, ми надіслали на неї посилання, яке діє 1 годину. Не бачите листа? Перевірте спам.',
+	'resetPassword.title': 'Виберіть новий пароль',
+	'resetPassword.intro':
+		'Після цього ви вийдете на всіх пристроях і зможете увійти з новим паролем.',
+	'resetPassword.submit': 'Зберегти пароль',
+	'resetPassword.needsScript': 'Увімкніть JavaScript, щоб вибрати новий пароль.',
+	'resetPassword.expiredTitle': 'Це посилання вже не діє',
+	'resetPassword.expiredText': 'Воно застаріло або вже використане. Ми можемо надіслати нове.',
+	'resetPassword.newLink': 'Отримати нове посилання',
 	'checkEmail.title': 'Перевірте пошту',
 	'checkEmail.sentTo': 'Ми надіслали посилання на адресу',
 	'checkEmail.details': 'Посилання діє 24 години. Не бачите листа? Перевірте спам.',

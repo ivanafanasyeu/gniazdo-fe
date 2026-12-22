@@ -29,6 +29,24 @@ export const pl: Messages = {
 	'login.wrong': 'Nieprawidłowy e-mail lub hasło.',
 	'login.noAccount': 'Nie masz konta?',
 	'login.toRegistration': 'Załóż je',
+	'login.forgot': 'Nie pamiętasz hasła?',
+	'login.passwordChanged':
+		'Hasło zostało zmienione i wylogowaliśmy Cię na wszystkich urządzeniach. Zaloguj się nowym hasłem.',
+	'forgotPassword.title': 'Zresetuj hasło',
+	'forgotPassword.intro':
+		'Podaj adres e-mail swojego konta, a wyślemy Ci link do ustawienia nowego hasła.',
+	'forgotPassword.submit': 'Wyślij link',
+	'forgotPassword.sentTitle': 'Sprawdź skrzynkę',
+	'forgotPassword.sentText':
+		'Jeśli ten adres ma konto, wysłaliśmy na niego link, który działa przez godzinę. Nie widzisz wiadomości? Zajrzyj do spamu.',
+	'resetPassword.title': 'Ustaw nowe hasło',
+	'resetPassword.intro':
+		'Potem wylogujemy Cię na wszystkich urządzeniach i zalogujesz się nowym hasłem.',
+	'resetPassword.submit': 'Zapisz hasło',
+	'resetPassword.needsScript': 'Włącz JavaScript, żeby ustawić nowe hasło.',
+	'resetPassword.expiredTitle': 'Ten link już nie działa',
+	'resetPassword.expiredText': 'Link wygasł albo został już użyty. Możemy wysłać Ci nowy.',
+	'resetPassword.newLink': 'Poproś o nowy link',
 	'checkEmail.title': 'Sprawdź skrzynkę',
 	'checkEmail.sentTo': 'Wysłaliśmy link na adres',
 	'checkEmail.details': 'Link działa przez 24 godziny. Nie widzisz wiadomości? Zajrzyj do spamu.',

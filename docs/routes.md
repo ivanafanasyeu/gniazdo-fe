@@ -22,7 +22,9 @@ Mostly server-rendered pages built from the URL; account pages are interactive.
 | `/account/devices` | Where you're logged in; log out one browser or all |
 | `/account/reviews` | Your reviews with their status; delete |
 | `/delete-account?token=` | Confirm deleting the account; the backend puts this path in its emails. Deletes only on a click, because mail scanners open links. `?deleted` shows that it's done |
-| `/login` | Login |
+| `/login` | Login. `?reset` says the password was changed |
+| `/forgot-password` | Asks for an email address and sends a password reset link. Says the same whether or not the address has an account |
+| `/reset-password?token=` | Choose a new password; the backend puts this path in its emails. Logs out everywhere, then leads to the login |
 | `/registration` | Registration |
 | `/check-email` | After registration: the link was sent, send it again |
 | `/verify-email?token=` | Email verification; the backend puts this path in its emails |

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { useTranslations } from '../src/i18n/index.ts';
 import { locales, localizePath } from '../src/i18n/locales.ts';
-import { newEmail, PASSWORD, verificationLink } from './support/backend.ts';
+import { newEmail, PASSWORD, resetLink, signUp, verificationLink } from './support/backend.ts';
 
 for (const locale of locales) {
 	const t = useTranslations(locale);
@@ -41,6 +41,43 @@ for (const locale of locales) {
 			await expect(account).toBeVisible();
 			const me = await (await page.request.get('/api/me')).json();
 			expect(me).toMatchObject({ email, emailVerified: true, language: locale });
+		},
+	);
+}
+
+for (const locale of locales) {
+	const t = useTranslations(locale);
+
+	test(
+		`M7 reset a forgotten password and log in with the new one (${locale})`,
+		{ tag: '@main' },
+		async ({ page, playwright, baseURL }) => {
+			test.fixme(locale !== 'en', 'Waits for email links in the account’s language (G6)');
+			const other = await playwright.request.newContext({ baseURL: baseURL ?? '' });
+			const { email } = await signUp(other, { verified: true });
+			const newPassword = 'quiet river under the bridge';
+
+			await page.goto(localizePath('/login', locale));
+			await page.getByRole('link', { name: t('login.forgot') }).click();
+			await page.getByLabel(t('field.email')).fill(email);
+			await page.getByRole('button', { name: t('forgotPassword.submit') }).click();
+			await expect(
+				page.getByRole('heading', { name: t('forgotPassword.sentTitle') }),
+			).toBeVisible();
+
+			await page.goto(await resetLink(page.request, email));
+			await page.getByLabel(t('field.password'), { exact: true }).fill(newPassword);
+			await page.getByRole('button', { name: t('resetPassword.submit') }).click();
+
+			await expect(page).toHaveURL(localizePath('/login?reset', locale));
+			await expect(page.getByText(t('login.passwordChanged'))).toBeVisible();
+			expect((await other.get('/api/me')).status()).toBe(401);
+			await other.dispose();
+
+			await page.getByLabel(t('field.email')).fill(email);
+			await page.getByLabel(t('field.password'), { exact: true }).fill(newPassword);
+			await page.getByRole('button', { name: t('login.submit') }).click();
+			await expect(page.getByRole('link', { name: t('nav.account'), exact: true })).toBeVisible();
 		},
 	);
 }
