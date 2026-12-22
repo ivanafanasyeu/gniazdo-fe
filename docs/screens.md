@@ -61,7 +61,7 @@ Home (what it is, search, add a review), about, contact, documents (index and on
 
 ## Batch 6: Browse and map
 
-Mockup of 2026-12-17, waiting for approval: [canvas](https://claude.ai/artifact/Q1t8vvBCBubQFvM1hrrnAX) (private link). Map choice and marker rules: [design.md](design.md#map).
+Approved on 2026-12-22: [canvas](https://claude.ai/artifact/Q1t8vvBCBubQFvM1hrrnAX) (private link). Map choice and marker rules: [design.md](design.md#map).
 
 Two separate pages, the same on phones and computers. There is no list of buildings.
 
