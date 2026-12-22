@@ -2,7 +2,14 @@ import { expect, type Page, test } from '@playwright/test';
 
 import { useTranslations } from '../src/i18n/index.ts';
 import { locales, localizePath } from '../src/i18n/locales.ts';
-import { deletionLink, newBuilding, postReview, signUp } from './support/backend.ts';
+import {
+	deletionLink,
+	newBuilding,
+	postReview,
+	requestReset,
+	resetLink,
+	signUp,
+} from './support/backend.ts';
 import { collectErrors, expectAccessible } from './support/checks.ts';
 
 const t = useTranslations('en');
@@ -51,6 +58,21 @@ test('an unconfirmed address can get a new link', async ({ page }) => {
 	await page.getByRole('button', { name: t('verifyEmail.resend') }).click();
 	await expect(page.getByRole('status')).toHaveText(t('verifyEmail.resent'));
 	await expectAccessible(page);
+});
+
+test('emails come in the language chosen at the top of the page', async ({ page }) => {
+	const { email } = await signUp(page.request, { verified: true });
+	await page.goto('/en/account');
+	await expect(page.getByText(`${t('account.emailLanguage')}: English`)).toBeVisible();
+
+	await page.getByLabel(t('site.language')).selectOption('Polski');
+	await expect(page).toHaveURL('/pl/account');
+	const pl = useTranslations('pl');
+	await expect(page.getByText(`${pl('account.emailLanguage')}: Polski`)).toBeVisible();
+	await expectAccessible(page);
+
+	await requestReset(page.request, email);
+	expect(new URL(await resetLink(page.request, email)).pathname).toBe('/pl/reset-password');
 });
 
 test.describe('devices', () => {

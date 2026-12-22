@@ -78,6 +78,8 @@ export const uk: Messages = {
 	'account.reviews': 'Мої відгуки',
 	'account.confirmed': 'підтверджено',
 	'account.unconfirmed': 'не підтверджено',
+	'account.emailLanguage': 'Мова листів',
+	'account.emailLanguageHint': 'Вона змінюється, коли ви вибираєте іншу мову вгорі сторінки.',
 	'account.unconfirmedTitle': 'Підтвердьте електронну пошту',
 	'account.unconfirmedText':
 		'Без цього не можна публікувати відгуки, а через 7 днів після реєстрації ми видалимо обліковий запис.',

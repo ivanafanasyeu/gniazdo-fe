@@ -77,7 +77,13 @@ const languages = locales.map((item) => ({
 					)
 				)}
 			</nav>
-			<select class="language" aria-label={t('site.language')} autocomplete="off" data-language>
+			<select
+				class="language"
+				aria-label={t('site.language')}
+				autocomplete="off"
+				data-language
+				data-signed-in={user ? '' : undefined}
+			>
 				{languages.map(({ item, href }) => (
 					<option value={href} lang={item} selected={item === locale}>
 						{localeNames[item]}
@@ -106,12 +112,26 @@ const languages = locales.map((item) => ({
 </html>
 
 <script>
+	import { isLocale } from '@/i18n/locales.ts';
+	import { api } from '@/lib/api/client.ts';
+
+	async function saveForEmails(select: HTMLSelectElement): Promise<void> {
+		const language = select.selectedOptions[0]?.lang;
+		if (!select.hasAttribute('data-signed-in') || !isLocale(language)) return;
+		// Emails follow the language. A failure mustn't stop the visitor from switching.
+		await api.PATCH('/api/me', { body: { language } }).catch(() => undefined);
+	}
+
 	// On the document, because the live search replaces the select.
-	document.addEventListener('change', ({ target: select }) => {
+	document.addEventListener('change', async ({ target: select }) => {
 		if (!(select instanceof HTMLSelectElement) || !select.matches('[data-language]')) return;
 		const href = select.value;
+		// Saved first, or the next page could still show the old one; also when the leave dialog
+		// keeps the visitor here.
+		const saved = saveForEmails(select);
 		// Coming back to this page must not show the other language as chosen.
 		select.selectedIndex = [...select.options].findIndex((option) => option.defaultSelected);
+		await saved;
 		const change = new CustomEvent('language-change', { cancelable: true, detail: href });
 		if (document.dispatchEvent(change)) location.assign(href);
 	});

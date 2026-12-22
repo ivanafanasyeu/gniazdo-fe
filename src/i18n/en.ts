@@ -77,6 +77,9 @@ export const en = {
 	'account.reviews': 'My reviews',
 	'account.confirmed': 'confirmed',
 	'account.unconfirmed': 'not confirmed',
+	'account.emailLanguage': 'Language of emails',
+	'account.emailLanguageHint':
+		'It changes when you choose another language at the top of the page.',
 	'account.unconfirmedTitle': 'Confirm your email address',
 	'account.unconfirmedText':
 		'Without it you can’t publish reviews, and we delete the account 7 days after sign-up.',

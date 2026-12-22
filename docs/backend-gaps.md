@@ -23,9 +23,7 @@ The map also needs a place to host its file ([design.md](design.md#map)), which 
 
 | # | Gap | Until then |
 | --- | --- | --- |
-| G6 | The verification and account deletion emails are only in English, and link to `/verify-email` and `/delete-account` without a language. Proposal: use the account's `language` for both | The site redirects to the account's language when signed in, otherwise to English |
 | G8 | Developer and managing company can't be entered (Q19), so they're always empty | Rows hidden |
-| G9 | The language of an account can't be changed | Language is only a site setting |
 | G10 | The public Photon server allows one request per second. Address suggestions need more | They will often fail in development. Tests use a fake |
 
 ## Before go-live

@@ -2,7 +2,7 @@
 import PasswordField from '@/components/PasswordField.astro';
 import ResendLink from '@/components/ResendLink.astro';
 import { useTranslations } from '@/i18n/index.ts';
-import { isLocale, localizePath } from '@/i18n/locales.ts';
+import { isLocale, localeNames, localizePath } from '@/i18n/locales.ts';
 import Account from '@/layouts/Account.astro';
 import { withReturnUrl } from '@/lib/return-url.ts';
 
@@ -34,6 +34,11 @@ const t = useTranslations(locale);
 				{t(user.emailVerified ? 'account.confirmed' : 'account.unconfirmed')}
 			</span>
 		</p>
+		<p>
+			{t('account.emailLanguage')}:{' '}
+			<strong lang={user.language}>{localeNames[user.language]}</strong>
+		</p>
+		<p class="hint">{t('account.emailLanguageHint')}</p>
 	</section>
 	<section class="section" data-deletion>
 		<h2>{t('deleteAccount.title')}</h2>
@@ -76,6 +81,11 @@ const t = useTranslations(locale);
 <style>
 	.email {
 		overflow-wrap: anywhere;
+	}
+
+	.hint {
+		color: var(--muted-foreground);
+		font-size: var(--text-8);
 	}
 </style>
 

@@ -53,7 +53,7 @@ Sets the patterns the later batches reuse: header, footer, review card, score ba
 | Settings | email and its status, delete account (asks for the password, then emails a link) |
 | Delete account `/delete-account` | confirm, done, link expired or used, failed |
 
-Built on 2026-12-17. Differences from the prototype: deleting needs a link from an email (gniazdo-be ADR 0016), except for an unconfirmed address; no language choice (G9, the header has it); logging out is here, not in the header.
+Built on 2026-12-17. Differences from the prototype: deleting needs a link from an email (gniazdo-be ADR 0016), except for an unconfirmed address; no language choice: the header's language select also sets the language of emails, and the account page shows it (without JavaScript, the footer links change only the page); logging out is here, not in the header.
 
 ## Batch 5: Home and content pages
 

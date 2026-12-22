@@ -78,6 +78,8 @@ export const be: Messages = {
 	'account.reviews': 'Мае водгукі',
 	'account.confirmed': 'пацверджаны',
 	'account.unconfirmed': 'не пацверджаны',
+	'account.emailLanguage': 'Мова лістоў',
+	'account.emailLanguageHint': 'Яна мяняецца, калі вы выбіраеце іншую мову ўверсе старонкі.',
 	'account.unconfirmedTitle': 'Пацвердзіце электронную пошту',
 	'account.unconfirmedText':
 		'Без гэтага нельга публікаваць водгукі, а праз 7 дзён пасля рэгістрацыі мы выдалім уліковы запіс.',

@@ -53,10 +53,12 @@ const login = withReturnUrl(localizePath('/login', locale), returnUrl);
 </Base>
 
 <script>
+	import { defaultLocale, isLocale } from '@/i18n/locales.ts';
 	import { api } from '@/lib/api/client.ts';
 	import { handleForm } from '@/scripts/form.ts';
 
 	const form = document.querySelector<HTMLFormElement>('[data-registration]');
+	const { lang } = document.documentElement;
 	if (form) {
 		handleForm(
 			form,
@@ -65,7 +67,7 @@ const login = withReturnUrl(localizePath('/login', locale), returnUrl);
 					body: {
 						email: String(values.get('email')),
 						password: String(values.get('password')),
-						language: document.documentElement.lang,
+						language: isLocale(lang) ? lang : defaultLocale,
 					},
 				}),
 			() => location.assign(form.dataset['next'] ?? '/'),

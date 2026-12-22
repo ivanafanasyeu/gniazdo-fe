@@ -77,6 +77,8 @@ export const pl: Messages = {
 	'account.reviews': 'Moje opinie',
 	'account.confirmed': 'potwierdzony',
 	'account.unconfirmed': 'niepotwierdzony',
+	'account.emailLanguage': 'Język wiadomości e-mail',
+	'account.emailLanguageHint': 'Zmienia się, gdy wybierzesz inny język u góry strony.',
 	'account.unconfirmedTitle': 'Potwierdź adres e-mail',
 	'account.unconfirmedText':
 		'Bez tego nie opublikujesz opinii, a po 7 dniach od rejestracji usuniemy konto.',

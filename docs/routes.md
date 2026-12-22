@@ -18,7 +18,7 @@ Mostly server-rendered pages built from the URL; account pages are interactive.
 | `/about` | About |
 | `/contact` | Contact |
 | `/documents` | Terms and conditions, privacy policy, review verification policy (Omnibus Directive), etc. |
-| `/account` | Account: email and its status, delete the account |
+| `/account` | Account: email and its status, the language of emails, delete the account |
 | `/account/devices` | Where you're logged in; log out one browser or all |
 | `/account/reviews` | Your reviews with their status; delete |
 | `/delete-account?token=` | Confirm deleting the account; the backend puts this path in its emails. Deletes only on a click, because mail scanners open links. `?deleted` shows that it's done |

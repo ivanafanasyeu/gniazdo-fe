@@ -19,7 +19,8 @@ export interface paths {
         delete: operations["deleteAccount"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change the account's language */
+        patch: operations["updateMe"];
         trace?: never;
     };
     "/api/auth/sign-up": {
@@ -339,7 +340,8 @@ export interface components {
             id: string;
             /** Format: email */
             email: string;
-            language: string;
+            /** @enum {string} */
+            language: "en" | "pl" | "uk" | "be";
             /** @description Posting reviews needs a verified email. */
             emailVerified: boolean;
             /** Format: date-time */
@@ -359,11 +361,22 @@ export interface components {
             path: string;
             message: string;
         };
+        UpdateMeRequest: {
+            /**
+             * @description Emails and their links use it.
+             * @enum {string}
+             */
+            language: "en" | "pl" | "uk" | "be";
+        };
         SignUpRequest: {
             /** Format: email */
             email: string;
             password: string;
-            language?: string;
+            /**
+             * @description Emails and their links use it. Default `en`.
+             * @enum {string}
+             */
+            language?: "en" | "pl" | "uk" | "be";
         };
         SignInRequest: {
             /** Format: email */
@@ -742,6 +755,48 @@ export interface operations {
             };
             /** @description INVALID_PASSWORD */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    updateMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMeRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

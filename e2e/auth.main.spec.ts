@@ -52,9 +52,8 @@ for (const locale of locales) {
 		`M7 reset a forgotten password and log in with the new one (${locale})`,
 		{ tag: '@main' },
 		async ({ page, playwright, baseURL }) => {
-			test.fixme(locale !== 'en', 'Waits for email links in the account’s language (G6)');
 			const other = await playwright.request.newContext({ baseURL: baseURL ?? '' });
-			const { email } = await signUp(other, { verified: true });
+			const { email } = await signUp(other, { language: locale, verified: true });
 			const newPassword = 'quiet river under the bridge';
 
 			await page.goto(localizePath('/login', locale));
