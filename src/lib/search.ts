@@ -1,6 +1,6 @@
 import type { MessageKey } from '@/i18n/en.ts';
 
-import type { components } from './api/schema.d.ts';
+import type { components, operations } from './api/schema.d.ts';
 
 export const MIN_QUERY = 3;
 export const MAX_QUERY = 200;
@@ -14,14 +14,18 @@ export interface Search {
 	message?: MessageKey;
 }
 
-type Get = (q: string) => Promise<{ data?: Results; response: Response }>;
+type Query = operations['search']['parameters']['query'];
+type Get = (query: Query) => Promise<{ data?: Results; response: Response }>;
+
+/** Until /browse has the country select (screens.md, batch 6), the only country the API accepts. */
+const COUNTRY = 'PL';
 
 export async function searchBuildings(get: Get, text: string): Promise<Search> {
 	const query = text.trim();
 	if (!query) return { items: [] };
 	if (query.length < MIN_QUERY) return { items: [], message: 'search.tooShort' };
 	try {
-		const { data, response } = await get(query);
+		const { data, response } = await get({ q: query, country: COUNTRY });
 		if (data) {
 			const { items, incomplete } = data;
 			if (items.length > 0) return incomplete ? { items, message: 'search.incomplete' } : { items };

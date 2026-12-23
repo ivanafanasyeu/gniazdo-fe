@@ -14,6 +14,12 @@ describe('searchBuildings', () => {
 		expect(get).not.toHaveBeenCalled();
 	});
 
+	it('searches in Poland until visitors can choose a country', async () => {
+		const get = answer(200, { items: [], incomplete: false });
+		await searchBuildings(get, ' przy ');
+		expect(get).toHaveBeenCalledWith({ q: 'przy', country: 'PL' });
+	});
+
 	it('returns what was found', async () => {
 		const items = [{ address: 'Przykładowa 12', building: osm, reviewCount: 0 }];
 		expect(await searchBuildings(answer(200, { items, incomplete: false }), 'przy')).toEqual({

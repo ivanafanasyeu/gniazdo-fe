@@ -12,7 +12,7 @@ const t = useTranslations(locale);
 const api = createServerApi(Astro.request);
 const query = Astro.url.searchParams.get('q') ?? '';
 const search = await searchBuildings(
-	(q) => api.GET('/api/search', { params: { query: { q } } }),
+	(params) => api.GET('/api/search', { params: { query: params } }),
 	query,
 );
 ---

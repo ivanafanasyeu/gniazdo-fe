@@ -25,7 +25,7 @@ const choosing = id === null && !searchParams.has('externalId');
 const query = searchParams.get('q') ?? '';
 
 const search = choosing
-	? await searchBuildings((q) => api.GET('/api/search', { params: { query: { q } } }), query)
+	? await searchBuildings((params) => api.GET('/api/search', { params: { query: params } }), query)
 	: undefined;
 
 const [known, mine] = id
