@@ -1,0 +1,6 @@
+auditConfig:
+  # domutils via astro > svgo > css-select@6, no patched 3.x. svgo only runs at build on our own SVGs.
+  # Remove by 2027-01-20, or once svgo moves to css-select@7 (SECURITY.md).
+  ignoreGhsas:
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr

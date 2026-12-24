@@ -6,13 +6,15 @@
 2. Write unit tests for the logic: error codes to messages, return address, dates, ratings.
 3. Build the page until both pass, then tidy up.
 4. Add the other states from [screens.md](screens.md), test first again.
-5. Done when the flow passes on desktop and phone, with axe and the performance budget.
+5. Done when the flow passes, with axe and the performance budget.
 
 Rules:
 
 - Find things by role and label, as a person would.
-- e2e tests use the real backend. A mocked API would hide the differences listed in [backend-gaps.md](backend-gaps.md). Mock a response only for what the real one can't be made to do, such as an outage.
-- Every test makes its own user, through the API. Tests never share data.
+- e2e tests run on a mocked API (`e2e/mock/`), never the real backend, so they test what each page does with each answer. The backend's own rules (who may see a review, when a link expires) are tested in gniazdo-be.
+- Answers are typed from `openapi.json` (`api.answer` in `e2e/support/mock.ts`): after `pnpm api:sync`, a mock the API no longer allows fails typecheck. Builders for users, buildings and reviews are in `e2e/support/data.ts`.
+- Every test has a scenario of its own, picked by the session cookie, so tests never share data. A call the test didn't answer fails it.
+- Tests run on desktop, in English. Layout checks are tagged `@layout` and also run on a phone. One test visits every page in every language (`e2e/languages.spec.ts`).
 - A flow that waits for a page or the backend is a `test.fixme` with what it waits for, so it shows up as not working.
 
 ## Main flows
@@ -25,25 +27,21 @@ Tagged `@main`; `pnpm test:e2e:main` runs only these.
 | M2 | Log in → review a known building → see it on the building page | |
 | M3 | Find a new address → review it → see it on the building page | |
 | M4 | Edit a held review → it is published; delete a review | |
-| M5 | Delete the account → its reviews are gone | |
+| M5 | Delete the account → confirm with the link from the email | |
 | M6 | Find a building → read its scores and reviews | |
 | M7 | Forgot password → open the link in the email → new password → log in with it | |
 
 ## Running the tests
 
-e2e tests need Docker and gniazdo-be next to this repo (or `GNIAZDO_BE_PATH`). It is only read: the tests build it into containers of their own, with a database in memory, Mailpit and a fake address lookup (`e2e/stack/`). Your development data isn't touched.
+e2e tests build the site and start the mocked API; they need nothing else. Links from emails are opened directly, such as `/en/reset-password?token=t1`.
 
 ```
-pnpm e2e:up          # optional: keep the backend running between runs; run again after gniazdo-be changes
-pnpm test:e2e        # desktop and phone
+pnpm test:e2e        # desktop, and @layout on a phone
 pnpm test:e2e:main   # main flows only
 pnpm test:perf       # performance budget
-pnpm e2e:down
 ```
 
-Mails sent during the tests: http://localhost:8929.
-
-CI tests against the latest gniazdo-be `main` and prints its commit in the log. If our `openapi.json` differs, CI only warns: run `pnpm api:sync`. A page that needs a backend change passes CI once that change is in gniazdo-be `main`.
+CI doesn't run gniazdo-be. It only warns when our `openapi.json` differs from gniazdo-be `main`: run `pnpm api:sync`, and typecheck shows which mocks no longer fit.
 
 ## Performance budget
 

@@ -1,18 +1,17 @@
-import { randomUUID } from 'node:crypto';
-
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { useTranslations } from '../src/i18n/index.ts';
-import { locales } from '../src/i18n/locales.ts';
+import { expectAccessible } from './support/checks.ts';
 import {
-	newBuilding,
-	postReview,
-	postReviewAsSomeoneElse,
-	removeAsModerator,
-	signUp,
-	verificationLink,
-} from './support/backend.ts';
-import { collectErrors, expectAccessible } from './support/checks.ts';
+	type Building,
+	building,
+	failure,
+	type Review,
+	review,
+	signIn,
+	user,
+} from './support/data.ts';
+import { expect, type MockApi, test } from './support/mock.ts';
 
 const t = useTranslations('en');
 const createPath = (buildingId: string) => `/en/reviews/create?building=${buildingId}`;
@@ -32,183 +31,202 @@ async function fillInMinimum(page: Page) {
 		.check();
 }
 
-async function someBuilding(baseURL: string | undefined) {
-	return (await postReviewAsSomeoneElse(baseURL, { building: newBuilding() })).buildingId;
+/** The form for a building someone else has reviewed; publishing answers with `saved`. */
+async function openForm(api: MockApi, mine: Review[] = []) {
+	const place = building();
+	await api.answer('GET', '/api/buildings/{id}', 200, place, { path: { id: place.id } });
+	await api.answer('GET', '/api/me/reviews', 200, mine);
+	return place;
 }
 
-test('the form works in every language', async ({ page, baseURL }) => {
-	const buildingId = await someBuilding(baseURL);
-	await signUp(page.request, { verified: true });
-	const errors = collectErrors(page);
-	for (const locale of locales) {
-		await page.goto(`/${locale}/reviews/create?building=${buildingId}`);
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-			useTranslations(locale)('review.add'),
-		);
-		await page.locator('summary').nth(1).click();
-		await page.locator('summary').nth(2).click();
-		await expect(page.locator('details[open]')).toHaveCount(3);
+async function publishes(api: MockApi, place: Building, fields: Partial<Review> = {}) {
+	const saved = review(place, { isMine: true, ...fields });
+	await api.answer('POST', '/api/reviews', 201, saved);
+	await api.answer('GET', '/api/reviews/{id}', 200, saved, { path: { id: saved.id } });
+	return saved;
+}
+
+async function showMine(api: MockApi, fields: Partial<Review> = {}) {
+	const mine = review(building(), { isMine: true, ...fields });
+	await api.answer('GET', '/api/reviews/{id}', 200, mine, { path: { id: mine.id } });
+	return mine;
+}
+
+test.describe('filling in', () => {
+	test.beforeEach(({ api }) => signIn(api).then(() => undefined));
+
+	test('lists what is missing and leads to it', async ({ page, api }) => {
+		await page.goto(createPath((await openForm(api)).id));
+		await publish(page);
+
+		const summary = page.getByRole('alert').filter({ hasText: t('reviewForm.checkForm') });
+		await expect(summary).toBeFocused();
+		await expect(summary.getByRole('listitem')).toHaveText([
+			t('reviewForm.error.residentType'),
+			t('reviewForm.error.livedFrom'),
+			t('reviewForm.error.livedTo'),
+			t('reviewForm.error.floor'),
+			t('reviewForm.error.ratings'),
+		]);
 		await expectAccessible(page);
-	}
-	expect(errors).toEqual([]);
+
+		await summary.getByRole('link', { name: t('reviewForm.error.floor') }).click();
+		const floor = page.getByLabel(t('reviewForm.floor'));
+		await expect(floor).toBeFocused();
+		await expect(floor).toHaveAttribute('aria-invalid', 'true');
+		await expect(floor).toHaveAccessibleDescription(new RegExp(t('reviewForm.error.floor')));
+		await floor.fill('2');
+		await expect(floor).toHaveAttribute('aria-invalid', 'false');
+		expect(await api.requests('POST', '/api/reviews')).toEqual([]);
+	});
+
+	test('refuses impossible dates', async ({ page, api }) => {
+		await page.goto(createPath((await openForm(api)).id));
+		for (const [name, month, year] of [
+			[t('reviewForm.livedFrom'), '09', '2024'],
+			[t('reviewForm.livedTo'), '03', '2023'],
+		] as const) {
+			const group = page.getByRole('group', { name });
+			await group.getByLabel(t('reviewForm.month')).selectOption(month);
+			await group.getByLabel(t('reviewForm.year')).selectOption(year);
+		}
+		await publish(page);
+		await expect(page.getByRole('group', { name: t('reviewForm.livedTo') })).toContainText(
+			t('reviewForm.error.livedToOrder'),
+		);
+	});
+
+	test('closed sections show what was entered, and a rating can be removed', async ({
+		page,
+		api,
+	}) => {
+		await page.goto(createPath((await openForm(api)).id));
+		await fillInMinimum(page);
+		await expect(page.locator('summary').nth(0)).toContainText(
+			'Owner · 01.2020 – present · floor 3',
+		);
+		await expect(page.locator('summary').nth(1)).toContainText('Rated: 1 of 11');
+
+		await page
+			.getByRole('button', { name: `${t('reviewForm.clearRating')}: ${t('rating.comfort')}` })
+			.click();
+		await expect(page.locator('summary').nth(1)).toContainText(t('reviewForm.noRatings'));
+	});
+
+	test('warns about contact details before publishing', async ({ page, api }) => {
+		const place = await openForm(api);
+		await publishes(api, place, { status: 'held', holdReasons: ['phone'] });
+		await page.goto(createPath(place.id));
+		await fillInMinimum(page);
+		await page.getByRole('button', { name: t('reviewForm.next') }).click();
+		const description = page.getByLabel(t('reviewForm.description'));
+		await expect(page.getByText(t('reviewForm.contactWarning'))).toBeHidden();
+		await description.fill('Call 501 234 567');
+		await expect(page.getByText(t('reviewForm.contactWarning'))).toBeVisible();
+		await publish(page);
+		await expect(page.getByText(t('review.heldTitle'))).toBeVisible();
+		expect(await api.sent('POST', '/api/reviews')).toMatchObject({
+			building: { id: place.id },
+			residentType: 'owner',
+			livedFrom: '2020-01',
+			floor: 3,
+			description: 'Call 501 234 567',
+			ratings: { comfort: 4 },
+		});
+	});
+
+	test('keeps the answers when publishing fails or the session ends', async ({ page, api }) => {
+		const place = await openForm(api);
+		await publishes(api, place);
+		await api.answer('POST', '/api/reviews', 401, failure(401, 'UNAUTHORIZED'), { times: 1 });
+		await api.broken('POST', '/api/reviews', { times: 1 });
+		await page.goto(createPath(place.id));
+		await fillInMinimum(page);
+
+		await publish(page);
+		await expect(page.getByRole('alert')).toContainText(t('error.unknown'));
+		await publish(page);
+		await expect(page.getByRole('alert')).toContainText(t('reviewForm.signedOut'));
+		await publish(page);
+		await expect(page.getByText(t('review.publishedTitle'))).toBeVisible();
+	});
 });
 
-test('lists what is missing and leads to it', async ({ page, baseURL }) => {
-	await signUp(page.request, { verified: true });
-	await page.goto(createPath(await someBuilding(baseURL)));
-	await publish(page);
-
-	const summary = page.getByRole('alert').filter({ hasText: t('reviewForm.checkForm') });
-	await expect(summary).toBeFocused();
-	await expect(summary.getByRole('listitem')).toHaveText([
-		t('reviewForm.error.residentType'),
-		t('reviewForm.error.livedFrom'),
-		t('reviewForm.error.livedTo'),
-		t('reviewForm.error.floor'),
-		t('reviewForm.error.ratings'),
-	]);
-	await expectAccessible(page);
-
-	await summary.getByRole('link', { name: t('reviewForm.error.floor') }).click();
-	const floor = page.getByLabel(t('reviewForm.floor'));
-	await expect(floor).toBeFocused();
-	await expect(floor).toHaveAttribute('aria-invalid', 'true');
-	await expect(floor).toHaveAccessibleDescription(new RegExp(t('reviewForm.error.floor')));
-	await floor.fill('2');
-	await expect(floor).toHaveAttribute('aria-invalid', 'false');
-});
-
-test('refuses impossible dates', async ({ page, baseURL }) => {
-	await signUp(page.request, { verified: true });
-	await page.goto(createPath(await someBuilding(baseURL)));
-	for (const [name, month, year] of [
-		[t('reviewForm.livedFrom'), '09', '2024'],
-		[t('reviewForm.livedTo'), '03', '2023'],
-	] as const) {
-		const group = page.getByRole('group', { name });
-		await group.getByLabel(t('reviewForm.month')).selectOption(month);
-		await group.getByLabel(t('reviewForm.year')).selectOption(year);
-	}
-	await publish(page);
-	await expect(page.getByRole('group', { name: t('reviewForm.livedTo') })).toContainText(
-		t('reviewForm.error.livedToOrder'),
+test('waits for a confirmed email without losing the answers', async ({ page, api }) => {
+	await signIn(api, { emailVerified: false });
+	const place = await openForm(api);
+	await publishes(api, place);
+	await api.answer('POST', '/api/reviews', 403, failure(403, 'email_unverified'), { times: 1 });
+	await api.answer(
+		'POST',
+		'/api/auth/verify-email/resend',
+		400,
+		failure(400, 'EMAIL_ALREADY_VERIFIED'),
 	);
-});
-
-test('closed sections show what was entered, and a rating can be removed', async ({
-	page,
-	baseURL,
-}) => {
-	await signUp(page.request, { verified: true });
-	await page.goto(createPath(await someBuilding(baseURL)));
-	await fillInMinimum(page);
-	await expect(page.locator('summary').nth(0)).toContainText('Owner · 01.2020 – present · floor 3');
-	await expect(page.locator('summary').nth(1)).toContainText('Rated: 1 of 11');
-
-	await page
-		.getByRole('button', { name: `${t('reviewForm.clearRating')}: ${t('rating.comfort')}` })
-		.click();
-	await expect(page.locator('summary').nth(1)).toContainText(t('reviewForm.noRatings'));
-});
-
-test('warns about contact details before publishing', async ({ page, baseURL }) => {
-	await signUp(page.request, { verified: true });
-	await page.goto(createPath(await someBuilding(baseURL)));
-	await fillInMinimum(page);
-	await page.getByRole('button', { name: t('reviewForm.next') }).click();
-	const description = page.getByLabel(t('reviewForm.description'));
-	await expect(page.getByText(t('reviewForm.contactWarning'))).toBeHidden();
-	await description.fill('Call 501 234 567');
-	await expect(page.getByText(t('reviewForm.contactWarning'))).toBeVisible();
-	await publish(page);
-	await expect(page.getByText(t('review.heldTitle'))).toBeVisible();
-});
-
-test('waits for a confirmed email without losing the answers', async ({ page, baseURL }) => {
-	const { email } = await signUp(page.request);
-	await page.goto(createPath(await someBuilding(baseURL)));
+	await page.goto(createPath(place.id));
 	await expect(page.getByText(t('reviewForm.unverifiedTitle'))).toBeVisible();
 	await fillInMinimum(page);
 	await publish(page);
 	await expect(page.getByRole('alert')).toContainText(t('reviewForm.notPublishedYet'));
 	await expectAccessible(page);
 
-	const token = new URL(await verificationLink(page.request, email)).searchParams.get('token');
-	await page.request.post('/api/auth/verify-email', { data: { token } });
 	await page.getByRole('button', { name: t('verifyEmail.resend') }).click();
 	await expect(page.getByText(t('verifyEmail.alreadyTitle'))).toBeVisible();
 	await publish(page);
 	await expect(page.getByText(t('review.publishedTitle'))).toBeVisible();
 });
 
-test('keeps the answers when publishing fails or the session ends', async ({ page, baseURL }) => {
-	const { email, password } = await signUp(page.request, { verified: true });
-	await page.goto(createPath(await someBuilding(baseURL)));
-	await fillInMinimum(page);
-
-	await page.route('/api/reviews', (route) => route.fulfill({ status: 502, body: 'oops' }));
-	await publish(page);
-	await expect(page.getByRole('alert')).toContainText(t('error.unknown'));
-	await page.unroute('/api/reviews');
-
-	await page.request.post('/api/auth/sign-out');
-	await publish(page);
-	await expect(page.getByRole('alert')).toContainText(t('reviewForm.signedOut'));
-
-	await page.request.post('/api/auth/sign-in', { data: { email, password } });
-	await publish(page);
-	await expect(page.getByText(t('review.publishedTitle'))).toBeVisible();
-});
-
-test('a second review of the same building leads to the first one', async ({ page }) => {
-	await signUp(page.request, { verified: true });
-	const { id, buildingId } = await postReview(page.request, { building: newBuilding() });
-	await page.goto(createPath(buildingId));
+test('a second review of the same building leads to the first one', async ({ page, api }) => {
+	await signIn(api);
+	const place = building();
+	const first = review(place, { isMine: true });
+	await api.answer('GET', '/api/buildings/{id}', 200, place, { path: { id: place.id } });
+	await api.answer('GET', '/api/me/reviews', 200, [first]);
+	await api.answer('GET', '/api/reviews/{id}', 200, first, { path: { id: first.id } });
+	await page.goto(createPath(place.id));
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('reviewForm.existsTitle'));
 	await expectAccessible(page);
 	await page.getByRole('link', { name: t('review.edit') }).click();
-	await expect(page).toHaveURL(`/en/reviews/${id}/edit`);
-	await expectAccessible(page);
+	await expect(page).toHaveURL(`/en/reviews/${first.id}/edit`);
 });
 
-test('asks to log in first, then comes back', async ({ page, baseURL }) => {
-	const path = createPath(await someBuilding(baseURL));
+test('asks to log in first, then comes back', async ({ page }) => {
+	const path = createPath('some-building');
 	await page.goto(path);
 	await expect(page).toHaveURL(`/en/login?${new URLSearchParams({ return_url: path })}`);
 });
 
-test('there is no form for an unknown building', async ({ page }) => {
-	await signUp(page.request, { verified: true });
-	for (const path of [createPath(randomUUID()), createPath('nope')]) {
-		const response = await page.goto(path);
-		expect(response?.status()).toBe(404);
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('building.missingTitle'));
-	}
+test('there is no form for an unknown building', async ({ page, api }) => {
+	await signIn(api);
+	await api.answer('GET', '/api/buildings/{id}', 404, failure(404, 'BUILDING_NOT_FOUND'));
+	await api.answer('GET', '/api/me/reviews', 200, []);
+	const response = await page.goto(createPath('3f1c2b9e-0000-4000-8000-000000000000'));
+	expect(response?.status()).toBe(404);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('building.missingTitle'));
 });
 
-test('only the author can edit a review, and not after it was removed', async ({
-	page,
-	baseURL,
-}) => {
-	const someoneElses = await postReviewAsSomeoneElse(baseURL, { building: newBuilding() });
-	await signUp(page.request, { verified: true });
+test('only the author can edit a review, and not after it was removed', async ({ page, api }) => {
+	await signIn(api);
+	const someoneElses = review(building());
+	await api.answer('GET', '/api/reviews/{id}', 200, someoneElses, {
+		path: { id: someoneElses.id },
+	});
 	const response = await page.goto(`/en/reviews/${someoneElses.id}/edit`);
 	expect(response?.status()).toBe(404);
 	await page.goto(`/en/reviews/${someoneElses.id}`);
 	await expect(page.getByRole('link', { name: t('review.edit') })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: t('review.delete') })).toHaveCount(0);
 
-	const mine = await postReview(page.request, { building: { id: someoneElses.buildingId } });
-	removeAsModerator(mine);
-	await page.goto(`/en/reviews/${mine.id}/edit`);
-	await expect(page).toHaveURL(`/en/reviews/${mine.id}`);
+	const removed = await showMine(api, { status: 'removed' });
+	await page.goto(`/en/reviews/${removed.id}/edit`);
+	await expect(page).toHaveURL(`/en/reviews/${removed.id}`);
 	await expect(page.getByRole('link', { name: t('review.edit') })).toHaveCount(0);
 	await expect(page.getByRole('button', { name: t('review.delete') })).toBeVisible();
 });
 
-test('deleting can be cancelled', async ({ page }) => {
-	await signUp(page.request, { verified: true });
-	const { id } = await postReview(page.request, { building: newBuilding() });
+test('deleting can be cancelled', async ({ page, api }) => {
+	await signIn(api);
+	const { id } = await showMine(api);
 	await page.goto(`/en/reviews/${id}`);
 	const remove = page.getByRole('button', { name: t('review.delete') });
 	await remove.click();
@@ -217,7 +235,7 @@ test('deleting can be cancelled', async ({ page }) => {
 	await page.getByRole('button', { name: t('reviewForm.cancel') }).click();
 	await expect(page.getByRole('dialog')).toBeHidden();
 	await expect(remove).toBeFocused();
-	expect((await page.request.get(`/api/reviews/${id}`)).status()).toBe(200);
+	expect(await api.requests('DELETE', '/api/reviews/{id}')).toEqual([]);
 });
 
 const leaveDialog = (page: Page) => page.getByRole('dialog', { name: t('reviewForm.leaveTitle') });
@@ -232,9 +250,11 @@ const leave = (page: Page) =>
 		.click();
 
 test.describe('leaving the form', () => {
-	test('asks before the answers are lost', async ({ page, baseURL }) => {
-		const path = createPath(await someBuilding(baseURL));
-		await signUp(page.request, { verified: true });
+	test.beforeEach(({ api }) => signIn(api).then(() => undefined));
+
+	test('asks before the answers are lost', async ({ page, api }) => {
+		const path = createPath((await openForm(api)).id);
+		await api.answer('PATCH', '/api/me', 200, user({ language: 'pl' }));
 		await page.goto(path);
 		await fillInMinimum(page);
 
@@ -265,9 +285,8 @@ test.describe('leaving the form', () => {
 		expect(browserWarnings).toEqual([]);
 	});
 
-	test('the browser warns before the page is reloaded', async ({ page, baseURL }) => {
-		await signUp(page.request, { verified: true });
-		await page.goto(createPath(await someBuilding(baseURL)));
+	test('the browser warns before the page is reloaded', async ({ page, api }) => {
+		await page.goto(createPath((await openForm(api)).id));
 		await fillInMinimum(page);
 		const warning = page.waitForEvent('dialog');
 		const reload = page.reload();
@@ -276,32 +295,29 @@ test.describe('leaving the form', () => {
 		await reload;
 	});
 
-	test('does not ask when nothing changed or the changes are saved', async ({ page }) => {
-		await signUp(page.request, { verified: true });
-		const { id } = await postReview(page.request, {
-			building: newBuilding(),
-			description: 'Quiet.\nWarm.',
-		});
+	test('does not ask when nothing changed or the changes are saved', async ({ page, api }) => {
+		const mine = await showMine(api, { description: 'Quiet.\nWarm.' });
+		await api.answer('PUT', '/api/reviews/{id}', 200, mine, { path: { id: mine.id } });
 		const browserWarnings: string[] = [];
 		page.on('dialog', (warning) => {
 			browserWarnings.push(warning.type());
 			void warning.accept();
 		});
-		await page.goto(`/en/reviews/${id}/edit`);
+		await page.goto(`/en/reviews/${mine.id}/edit`);
 		const floor = page.getByLabel(t('reviewForm.floor'));
 		const before = await floor.inputValue();
 		await floor.fill('9');
 		await floor.fill(before);
 		await page.getByRole('link', { name: t('reviewForm.cancel') }).click();
-		await expect(page).toHaveURL(`/en/reviews/${id}`);
+		await expect(page).toHaveURL(`/en/reviews/${mine.id}`);
 
-		await page.goto(`/en/reviews/${id}/edit`);
+		await page.goto(`/en/reviews/${mine.id}/edit`);
 		await floor.fill('9');
 		await page.getByRole('link', { name: t('reviewForm.cancel') }).click();
 		await expect(leaveDialog(page)).toBeVisible();
 		await stay(page);
 		await page.getByRole('button', { name: t('reviewForm.save') }).click();
-		await expect(page).toHaveURL(`/en/reviews/${id}?published`);
+		await expect(page).toHaveURL(`/en/reviews/${mine.id}?published`);
 		expect(browserWarnings).toEqual([]);
 	});
 });

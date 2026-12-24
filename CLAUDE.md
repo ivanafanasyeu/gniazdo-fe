@@ -7,7 +7,7 @@ Domain and content rules: @../gniazdo-be/CONTEXT.md
 ## Commands
 
 - `pnpm dev` (http://localhost:4321; `/api` is proxied to gniazdo-be on :3000)
-- `pnpm typecheck` · `pnpm lint` · `pnpm fmt` · `pnpm test` · `pnpm test:e2e` (needs Docker) · `pnpm test:e2e:main` · `pnpm test:perf` · `pnpm build`
+- `pnpm typecheck` · `pnpm lint` · `pnpm fmt` · `pnpm test` · `pnpm test:e2e` · `pnpm test:e2e:main` · `pnpm test:perf` · `pnpm build`
 - `pnpm api:sync` after the backend contract changes: copies `openapi.json` and regenerates the types
 - A task is done only when typecheck, lint and tests pass. Hooks run format, lint and security patterns after each edit, and typecheck + unit tests when you stop.
 
@@ -42,7 +42,7 @@ Domain and content rules: @../gniazdo-be/CONTEXT.md
 
 ## Working rules
 
-- **Test first** (`docs/testing.md`): write the e2e test of the user flow, see it fail, then build the page. e2e tests use the real backend. Main flows are tagged `@main` and must pass before a page is done.
+- **Test first** (`docs/testing.md`): write the e2e test of the user flow, see it fail, then build the page. e2e tests run on a mocked API typed from `openapi.json`. Main flows are tagged `@main` and must pass before a page is done.
 - Backend gaps go into `docs/backend-gaps.md`; don't work around them silently.
 - Plan first for anything that adds a dependency (say why it's needed) or touches several features.
 - If code and a doc disagree, stop and ask. If a change alters what a doc describes, update the doc in the same change.

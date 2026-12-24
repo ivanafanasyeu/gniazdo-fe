@@ -1,8 +1,9 @@
 import { gzipSync } from 'node:zlib';
 
-import { devices, expect, type Page, type Response, test } from '@playwright/test';
+import { devices, type Page, type Response } from '@playwright/test';
 
-import { newBuilding, postReviewAsSomeoneElse, signUp } from './support/backend.ts';
+import { building, review, showBuilding, signIn } from './support/data.ts';
+import { expect, type MockApi, test } from './support/mock.ts';
 
 // KB, compressed (docs/testing.md)
 const READING = { js: 15, css: 15, fonts: 200 };
@@ -12,17 +13,17 @@ const MAX_LAYOUT_SHIFT = 0.1;
 const pages: {
 	path: string;
 	budget: typeof READING;
-	/** Signs the page in if the address needs it. */
-	create?: (baseURL: string | undefined, page: Page) => Promise<string>;
+	/** Answers what the page asks the API; returns the end of the address. */
+	create?: (api: MockApi) => Promise<string>;
 }[] = [
 	{ path: '/pl', budget: READING },
 	{ path: '/uk', budget: READING },
 	{ path: '/pl/buildings/', budget: READING, create: createBuilding },
-	{ path: '/pl/browse?q=przykladowa', budget: READING },
+	{ path: '/pl/browse?q=przykladowa', budget: READING, create: createResults },
 	{ path: '/pl/login', budget: FORM },
 	{ path: '/pl/registration', budget: FORM },
 	{ path: '/pl/delete-account?token=x', budget: FORM },
-	{ path: '/pl/reviews/create?building=', budget: FORM, create: createBuildingAndSignIn },
+	{ path: '/pl/reviews/create?building=', budget: FORM, create: createForm },
 ];
 
 const RUNS = 5;
@@ -31,28 +32,33 @@ const BUILDING_REVIEWS = 10;
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[values.length >> 1] ?? 0;
 const round = (value: number, digits = 0) => Number(value.toFixed(digits));
 
-async function createBuilding(baseURL: string | undefined) {
-	const review = {
-		description: 'Ciepło zimą, ale trudno znaleźć miejsce do parkowania. '.repeat(5),
-		ratings: { temperature: 5, parking: 2, comfort: 4, transport: 3 },
-	};
-	const { buildingId } = await postReviewAsSomeoneElse(baseURL, {
-		...review,
-		building: newBuilding(),
-	});
-	const building = { id: buildingId };
-	await Promise.all(
-		Array.from({ length: BUILDING_REVIEWS - 1 }, () =>
-			postReviewAsSomeoneElse(baseURL, { ...review, building }),
-		),
+async function createBuilding(api: MockApi) {
+	const place = building();
+	const reviews = Array.from({ length: BUILDING_REVIEWS }, () =>
+		review(place, {
+			description: 'Ciepło zimą, ale trudno znaleźć miejsce do parkowania. '.repeat(5),
+			ratings: { temperature: 5, parking: 2, comfort: 4, transport: 3 },
+		}),
 	);
-	return buildingId;
+	return (await showBuilding(api, reviews, { id: place.id })).id;
 }
 
-async function createBuildingAndSignIn(baseURL: string | undefined, page: Page) {
-	const { buildingId } = await postReviewAsSomeoneElse(baseURL, { building: newBuilding() });
-	await signUp(page.request, { verified: true });
-	return buildingId;
+async function createResults(api: MockApi) {
+	const items = Array.from({ length: 10 }, (_, index) => ({
+		address: `Przykładowa ${index + 1}, 00-000 Przykładowo`,
+		building: { id: `id-${index}` },
+		reviewCount: index,
+	}));
+	await api.answer('GET', '/api/search', 200, { items, incomplete: false });
+	return '';
+}
+
+async function createForm(api: MockApi) {
+	await signIn(api);
+	const place = building();
+	await api.answer('GET', '/api/buildings/{id}', 200, place, { path: { id: place.id } });
+	await api.answer('GET', '/api/me/reviews', 200, []);
+	return place.id;
 }
 
 /** Compressed here, because in production the reverse proxy compresses, not the Astro server. */
@@ -121,8 +127,8 @@ async function measureVisit(page: Page, path: string) {
 }
 
 for (const { path: address, budget, create } of pages) {
-	test(`${address} stays within the budget`, async ({ page, browser, baseURL }) => {
-		const path = create ? address + (await create(baseURL, page)) : address;
+	test(`${address} stays within the budget`, async ({ page, api, browser, baseURL }) => {
+		const path = create ? address + (await create(api)) : address;
 		const storageState = await page.context().storageState();
 		const sizes = await measureSizes(page, path);
 
