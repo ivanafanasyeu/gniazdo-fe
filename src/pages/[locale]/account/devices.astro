@@ -17,7 +17,7 @@ if (!Astro.locals.user) {
 	return Astro.redirect(withReturnUrl(localizePath('/login', locale), localizePath(path, locale)));
 }
 
-const sessions = found(await createServerApi(Astro.request).GET('/api/auth/sessions')) ?? [];
+const sessions = found(await createServerApi(Astro).GET('/api/auth/sessions')) ?? [];
 
 const t = useTranslations(locale);
 const devices = sessions.map((session) => ({

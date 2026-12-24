@@ -78,6 +78,7 @@ createServer(async (request, response) => {
 		path: url.pathname,
 		query: Object.fromEntries(url.searchParams),
 		body: await readBody(request),
+		forwardedFor: request.headers['x-forwarded-for']?.toString(),
 	};
 	const id = SESSION.exec(request.headers.cookie ?? '')?.[1];
 	const scenario = id ? scenarios.get(id) : undefined;

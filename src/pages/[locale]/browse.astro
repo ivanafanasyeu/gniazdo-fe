@@ -11,7 +11,7 @@ const { locale } = Astro.params;
 if (!isLocale(locale)) return new Response(null, { status: 404 });
 
 const t = useTranslations(locale);
-const api = createServerApi(Astro.request);
+const api = createServerApi(Astro);
 const query = Astro.url.searchParams.get('q') ?? '';
 const search = await searchBuildings(
 	(params) => api.GET('/api/search', { params: { query: params } }),

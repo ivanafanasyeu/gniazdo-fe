@@ -180,6 +180,20 @@ test.describe('account deletion', () => {
 		await expectAccessible(page);
 	});
 
+	test('says to wait after too many tries', async ({ page, api }) => {
+		await signIn(api);
+		const limited = failure(429, 'TOO_MANY_REQUESTS');
+		await api.answer('DELETE', '/api/me', 429, limited);
+		await askToDelete(page, 'correct horse battery', 'sendLink');
+		await expect(page.getByRole('alert')).toHaveText(t('error.tooMany'));
+
+		await api.answer('POST', '/api/me/confirm-deletion', 429, limited);
+		await page.goto('/en/delete-account?token=t1');
+		await page.getByRole('button', { name: t('deleteAccount.submit') }).click();
+		await expect(page.getByRole('alert')).toHaveText(t('error.actionFailed'));
+		await expect(page).toHaveURL('/en/delete-account?token=t1');
+	});
+
 	test('is immediate, and says so, when the address was never confirmed', async ({ page, api }) => {
 		await signIn(api, { emailVerified: false });
 		await api.answer('DELETE', '/api/me', 200, { outcome: 'deleted' }, { after: [signedOut()] });

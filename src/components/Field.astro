@@ -5,10 +5,12 @@ interface Props extends Omit<HTMLAttributes<'input'>, 'id' | 'name'> {
 	name: string;
 	label: string;
 	error: string;
+	/** Messages for error codes that `error` doesn't fit. */
+	errorsByCode?: Record<string, string>;
 	hint?: string;
 }
 
-const { name, label, error, hint, ...input } = Astro.props;
+const { name, label, error, errorsByCode = {}, hint, ...input } = Astro.props;
 ---
 
 <div class="field">
@@ -25,6 +27,11 @@ const { name, label, error, hint, ...input } = Astro.props;
 	<p id={`${name}-error`} class="error" hidden>
 		{error}
 	</p>
+	{Object.entries(errorsByCode).map(([code, text]) => (
+		<p id={`${name}-error-${code}`} class="error" hidden>
+			{text}
+		</p>
+	))}
 </div>
 
 <style>

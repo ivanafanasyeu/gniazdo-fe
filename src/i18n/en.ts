@@ -15,7 +15,9 @@ export const en = {
 	'error.email': 'Enter a valid email address',
 	'error.password': 'Enter your password',
 	'error.newPassword': 'The password must be 15 to 128 characters',
+	'error.commonPassword': 'This password is on lists of leaked passwords. Choose another one.',
 	'error.unknown': 'Something went wrong. Try again in a moment.',
+	'error.tooMany': 'Too many tries. Wait a while, up to an hour, and try again.',
 	'registration.title': 'Create an account',
 	'registration.intro':
 		'You only need an account to add reviews. We never show your email address.',

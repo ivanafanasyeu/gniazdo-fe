@@ -910,7 +910,7 @@ export interface operations {
                     "application/json": components["schemas"]["User"];
                 };
             };
-            /** @description VALIDATION_FAILED */
+            /** @description VALIDATION_FAILED or PASSWORD_TOO_COMMON */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1201,7 +1201,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description VALIDATION_FAILED (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since) */
+            /** @description VALIDATION_FAILED or PASSWORD_TOO_COMMON (the link still works) or INVALID_TOKEN (unknown, used or expired, or the password or email changed since) */
             400: {
                 headers: {
                     [name: string]: unknown;

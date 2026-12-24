@@ -7,6 +7,17 @@ import { expect, type MockApi, test } from './support/mock.ts';
 
 const t = useTranslations('en');
 
+test("the backend gets the visitor's address, for its rate limits", async ({ page, api }) => {
+	const place = await showBuilding(api, []);
+	await signIn(api);
+	await page.setExtraHTTPHeaders({ 'X-Forwarded-For': '203.0.113.7' });
+	await page.goto(`/en/buildings/${place.id}`);
+	for (const path of ['/api/me', '/api/buildings/{id}'] as const) {
+		const [call] = await api.requests('GET', path);
+		expect(call?.forwardedFor, path).toMatch(/^203\.0\.113\.7, (::1|(::ffff:)?127\.0\.0\.1)$/);
+	}
+});
+
 test('a building shows its scores and reviews', async ({ page, api }) => {
 	const place = building();
 	const older = review(place, {

@@ -162,7 +162,10 @@ test.describe('choosing the building to review', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('search.unavailable'));
 	});
 
-	test.fixme('says so when too many addresses were checked', async () => {
-		// Waits for the page to treat 429 TOO_MANY_REQUESTS from the lookup like 503.
+	test('says so when too many addresses were checked', async ({ page, api }) => {
+		await api.answer('GET', '/api/buildings/lookup', 429, failure(429, 'TOO_MANY_REQUESTS'));
+		const response = await page.goto(reviewLink());
+		expect(response?.status()).toBe(429);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('search.unavailable'));
 	});
 });

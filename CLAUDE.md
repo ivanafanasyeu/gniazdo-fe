@@ -24,7 +24,7 @@ Domain and content rules: @../gniazdo-be/CONTEXT.md
 - **UI: [Oat](https://oat.ink)** (`@knadh/oat`) with semantic HTML. Theme it through `tokens.css`. No Tailwind or other UI library.
 - **React only where necessary:** try HTML, then Oat, then a small custom element. If none is reasonable, say why and ask before adding it.
 - **Languages:** `en` (default), `pl`, `uk`, `be`. Every address has its language (`/en/login`); one without is redirected to the account's language or English. No text in components: use `useTranslations`. `en.ts` defines the keys. Links go through `localizePath`.
-- **API:** use `createServerApi(Astro.request)` in pages and `api` in browser code. Never hand-write API types or edit `schema.d.ts`. Branch on the error `code`, never on `message`.
+- **API:** use `createServerApi(Astro)` in pages and `api` in browser code. Never hand-write API types or edit `schema.d.ts`. Branch on the error `code`, never on `message`.
 - **Mocks are for style only.** Where a mock shows data the API doesn't have (photos, reviewer names, review titles, "Overall"), follow the API.
 - **TypeScript stays on 5.x** until `openapi-typescript` and `@astrojs/check` support newer versions.
 - Format/lint: oxfmt + oxlint. No Prettier or ESLint.

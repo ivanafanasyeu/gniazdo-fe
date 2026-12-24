@@ -122,9 +122,50 @@ test.describe('registration', () => {
 		await expect(page).toHaveURL('/en/check-email');
 	});
 
-	test.fixme('says to wait after too many tries', async () => {
-		// Waits for a message for 429 TOO_MANY_REQUESTS: sign-in, registration, forgotten password.
+	test('refuses a leaked password', async ({ page, api }) => {
+		await api.answer('POST', '/api/auth/sign-up', 201, user(), signsUp);
+		const leaked = failure(400, 'PASSWORD_TOO_COMMON', ['password']);
+		await api.answer('POST', '/api/auth/sign-up', 400, leaked, { times: 1 });
+		await page.goto('/en/registration');
+		await fillIn(page, EMAIL, 'Correct Horse Battery Staple');
+		await button(page, 'registration.submit');
+		const password = field(page, 'field.password');
+		await expect(password).toBeFocused();
+		await expect(password).toHaveAccessibleDescription(t('error.commonPassword'));
+		await expectAccessible(page);
+
+		await password.fill('short');
+		await button(page, 'registration.submit');
+		await expect(password).toHaveAccessibleDescription(t('error.newPassword'));
+		await expect(page.getByText(t('error.commonPassword'))).toBeHidden();
+
+		await password.fill(newPassword);
+		await button(page, 'registration.submit');
+		await expect(page).toHaveURL('/en/check-email');
 	});
+});
+
+test('the forms say to wait after too many tries', async ({ page, api }) => {
+	const limited = failure(429, 'TOO_MANY_REQUESTS');
+	await api.answer('POST', '/api/auth/sign-in', 429, limited);
+	await api.answer('POST', '/api/auth/sign-up', 429, limited);
+	await api.answer('POST', '/api/auth/forgot-password', 429, limited);
+	await api.answer('POST', '/api/auth/reset-password', 429, limited);
+	for (const [path, submit] of [
+		['/en/login', 'login.submit'],
+		['/en/registration', 'registration.submit'],
+		['/en/forgot-password', 'forgotPassword.submit'],
+		['/en/reset-password?token=t1', 'resetPassword.submit'],
+	] as const) {
+		await page.goto(path);
+		const email = field(page, 'field.email');
+		const password = field(page, 'field.password');
+		if (await email.isVisible()) await email.fill(EMAIL);
+		if (await password.isVisible()) await password.fill(newPassword);
+		await button(page, submit);
+		await expect(page.getByRole('alert'), path).toHaveText(t('error.tooMany'));
+		await expectAccessible(page);
+	}
 });
 
 const signsIn = (me = user()) => ({ after: [meIs(me)] });
@@ -208,6 +249,15 @@ test.describe('email confirmation', () => {
 		await expectAccessible(page);
 	});
 
+	test('says to wait when the link was sent too many times', async ({ page, api }) => {
+		await signIn(api, { emailVerified: false });
+		const limited = failure(429, 'TOO_MANY_REQUESTS');
+		await api.answer('POST', '/api/auth/verify-email/resend', 429, limited);
+		await page.goto('/en/check-email');
+		await button(page, 'verifyEmail.resend');
+		await expect(page.getByRole('status')).toHaveText(t('error.tooMany'));
+	});
+
 	test('the link confirms the address', async ({ page, api }) => {
 		await signIn(api, { emailVerified: false });
 		await api.answer('POST', '/api/auth/verify-email', 204, undefined, {
@@ -221,6 +271,15 @@ test.describe('email confirmation', () => {
 
 		await page.reload();
 		await expect(page.getByRole('heading', { name: t('verifyEmail.alreadyTitle') })).toBeVisible();
+	});
+
+	test('too many tries do not mean that the link expired', async ({ page, api }) => {
+		await signIn(api, { emailVerified: false });
+		const limited = failure(429, 'TOO_MANY_REQUESTS');
+		await api.answer('POST', '/api/auth/verify-email', 429, limited);
+		await page.goto('/en/verify-email?token=t1');
+		await expect(page.getByRole('heading', { name: t('verifyEmail.failedTitle') })).toBeVisible();
+		await expect(page).toHaveURL('/en/verify-email?token=t1');
 	});
 
 	test('an expired link can be replaced by a new one', async ({ page, api }) => {
@@ -294,6 +353,22 @@ test.describe('password reset', () => {
 			token: 't1',
 			password: newPassword,
 		});
+	});
+
+	test('refuses a leaked password, and the link still works', async ({ page, api }) => {
+		await api.answer('POST', '/api/auth/reset-password', 204);
+		const leaked = failure(400, 'PASSWORD_TOO_COMMON', ['password']);
+		await api.answer('POST', '/api/auth/reset-password', 400, leaked, { times: 1 });
+		await page.goto('/en/reset-password?token=t1');
+		const password = field(page, 'field.password');
+		await password.fill('correcthorsebatterystaple');
+		await button(page, 'resetPassword.submit');
+		await expect(password).toBeFocused();
+		await expect(password).toHaveAccessibleDescription(t('error.commonPassword'));
+
+		await password.fill(newPassword);
+		await button(page, 'resetPassword.submit');
+		await expect(page).toHaveURL('/en/login?reset');
 	});
 
 	test('an expired link leads to a new one', async ({ page, api }) => {

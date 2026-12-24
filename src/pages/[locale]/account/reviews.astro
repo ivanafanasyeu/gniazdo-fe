@@ -18,7 +18,7 @@ const path = '/account/reviews';
 const here = localizePath(path, locale);
 if (!Astro.locals.user) return Astro.redirect(withReturnUrl(localizePath('/login', locale), here));
 
-const reviews = found(await createServerApi(Astro.request).GET('/api/me/reviews')) ?? [];
+const reviews = found(await createServerApi(Astro).GET('/api/me/reviews')) ?? [];
 
 type Review = components['schemas']['Review'];
 

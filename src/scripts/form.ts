@@ -19,8 +19,11 @@ export function handleForm<T>(
 	function show({ code, fields }: Failure): void {
 		for (const input of inputs) {
 			const wrong = fields.includes(input.name);
-			const error = document.getElementById(`${input.name}-error`);
-			if (error) error.hidden = !wrong;
+			const errors = form.querySelectorAll<HTMLElement>(`[id^="${input.name}-error"]`);
+			const error =
+				document.getElementById(`${input.name}-error-${code}`) ??
+				document.getElementById(`${input.name}-error`);
+			for (const item of errors) item.hidden = !wrong || item !== error;
 			input.setAttribute('aria-invalid', String(wrong));
 			const hint = document.getElementById(`${input.name}-hint`);
 			if (hint) hint.hidden = wrong;

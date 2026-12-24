@@ -12,7 +12,7 @@ const { locale, id = '' } = Astro.params;
 if (!isLocale(locale)) return new Response(null, { status: 404 });
 
 const t = useTranslations(locale);
-const api = createServerApi(Astro.request);
+const api = createServerApi(Astro);
 const cursor = Astro.url.searchParams.get('cursor');
 const [building, reviews] = await Promise.all([
 	api.GET('/api/buildings/{id}', { params: { path: { id } } }).then(found),

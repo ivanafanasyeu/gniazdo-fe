@@ -1,5 +1,6 @@
 ---
 import Field from '@/components/Field.astro';
+import FormErrors from '@/components/FormErrors.astro';
 import PasswordField from '@/components/PasswordField.astro';
 import { useTranslations } from '@/i18n/index.ts';
 import { isLocale, localizePath } from '@/i18n/locales.ts';
@@ -31,9 +32,7 @@ const login = withReturnUrl(localizePath('/login', locale), returnUrl);
 					{t('registration.emailTaken')} <a href={login}>{t('nav.logIn')}</a>
 				</p>
 			</div>
-			<div role="alert" data-variant="danger" data-error="UNKNOWN" tabindex="-1" hidden>
-				{t('error.unknown')}
-			</div>
+			<FormErrors {locale} />
 			<Field
 				name="email"
 				type="email"

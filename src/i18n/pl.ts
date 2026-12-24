@@ -17,7 +17,9 @@ export const pl: Messages = {
 	'error.email': 'Wpisz poprawny adres e-mail',
 	'error.password': 'Wpisz hasło',
 	'error.newPassword': 'Hasło musi mieć od 15 do 128 znaków',
+	'error.commonPassword': 'To hasło jest na listach haseł, które wyciekły. Wybierz inne.',
 	'error.unknown': 'Coś poszło nie tak. Spróbuj ponownie za chwilę.',
+	'error.tooMany': 'Zbyt wiele prób. Odczekaj trochę, najwyżej godzinę, i spróbuj ponownie.',
 	'registration.title': 'Załóż konto',
 	'registration.intro':
 		'Konto jest potrzebne tylko do dodawania opinii. Nie pokazujemy Twojego adresu e-mail.',

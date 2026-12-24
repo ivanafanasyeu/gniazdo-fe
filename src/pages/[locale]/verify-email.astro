@@ -93,7 +93,7 @@ const state = user?.emailVerified ? 'already' : token ? 'working' : 'expired';
 		const failure = await api
 			.POST('/api/auth/verify-email', { body: { token: value } })
 			.then(({ response, error }) => (response.ok ? undefined : toFailure(error)), toFailure);
-		if (failure?.code === 'UNKNOWN') return show('failed');
+		if (failure && ['UNKNOWN', 'TOO_MANY_REQUESTS'].includes(failure.code)) return show('failed');
 		history.replaceState(null, '', location.pathname);
 		show(failure ? 'expired' : 'done');
 	}

@@ -19,6 +19,7 @@ const t = useTranslations(locale);
 	<p role="status"></p>
 	<template data-result="sent">{t('verifyEmail.resent')}</template>
 	<template data-result="confirmed">{t('verifyEmail.alreadyTitle')}</template>
+	<template data-result="limited">{t('error.tooMany')}</template>
 	<template data-result="failed">{t('error.unknown')}</template>
 </resend-link>
 
@@ -37,6 +38,11 @@ const t = useTranslations(locale);
 	import { api } from '@/lib/api/client.ts';
 	import { toFailure } from '@/lib/api/failure.ts';
 
+	const results: Record<string, string> = {
+		EMAIL_ALREADY_VERIFIED: 'confirmed',
+		TOO_MANY_REQUESTS: 'limited',
+	};
+
 	for (const root of document.querySelectorAll<HTMLElement>('resend-link')) {
 		const button = root.querySelector('button');
 		const status = root.querySelector('p');
@@ -50,9 +56,10 @@ const t = useTranslations(locale);
 				.then(({ response, error }) => (response.ok ? undefined : toFailure(error)), toFailure);
 			// Confirmed in another tab, or signed out: the server knows which page fits now.
 			const keepPage = root.hasAttribute('data-keep-page');
-			if (failure && failure.code !== 'UNKNOWN' && !keepPage) return location.reload();
-			const confirmed = failure?.code === 'EMAIL_ALREADY_VERIFIED';
-			if (status) status.textContent = text(confirmed ? 'confirmed' : failure ? 'failed' : 'sent');
+			const result = failure ? (results[failure.code] ?? 'failed') : 'sent';
+			const stays = !failure || ['UNKNOWN', 'TOO_MANY_REQUESTS'].includes(failure.code);
+			if (!stays && !keepPage) return location.reload();
+			if (status) status.textContent = text(result);
 			button.disabled = false;
 		});
 	}

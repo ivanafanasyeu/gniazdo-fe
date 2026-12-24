@@ -17,5 +17,6 @@ export interface Recorded {
 	path: string;
 	query: Record<string, string>;
 	body: unknown;
+	forwardedFor: string | undefined;
 	answered: boolean;
 }

@@ -17,7 +17,7 @@ if (!Astro.locals.user) {
 }
 
 const t = useTranslations(locale);
-const api = createServerApi(Astro.request);
+const api = createServerApi(Astro);
 const { searchParams } = Astro.url;
 const id = searchParams.get('building');
 const reference = readReference(searchParams);
@@ -48,7 +48,8 @@ const lookup =
 				},
 			})
 		: undefined;
-const unavailable = lookup?.response.status === 503;
+const lookupStatus = lookup?.response.status;
+const unavailable = lookupStatus === 503 || lookupStatus === 429;
 const address = lookup && !unavailable ? found(lookup) : undefined;
 if (address?.id) {
 	return Astro.redirect(localizePath(`/reviews/create?building=${address.id}`, locale));
@@ -57,7 +58,7 @@ if (address?.id) {
 const building = known
 	? { ref: { id: known.id }, address: known.address }
 	: reference && address && { ref: reference, address: address.address };
-if (unavailable) Astro.response.status = 503;
+if (unavailable) Astro.response.status = lookupStatus;
 else if (!choosing && !building) Astro.response.status = 404;
 const here = `/reviews/create${Astro.url.search}` as const;
 ---

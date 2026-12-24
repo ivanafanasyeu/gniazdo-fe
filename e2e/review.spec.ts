@@ -140,9 +140,13 @@ test.describe('filling in', () => {
 		await publishes(api, place);
 		await api.answer('POST', '/api/reviews', 401, failure(401, 'UNAUTHORIZED'), { times: 1 });
 		await api.broken('POST', '/api/reviews', { times: 1 });
+		const limited = failure(429, 'TOO_MANY_REQUESTS');
+		await api.answer('POST', '/api/reviews', 429, limited, { times: 1 });
 		await page.goto(createPath(place.id));
 		await fillInMinimum(page);
 
+		await publish(page);
+		await expect(page.getByRole('alert')).toHaveText(t('error.tooMany'));
 		await publish(page);
 		await expect(page.getByRole('alert')).toContainText(t('error.unknown'));
 		await publish(page);

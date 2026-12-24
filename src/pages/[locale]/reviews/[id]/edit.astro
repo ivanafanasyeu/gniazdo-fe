@@ -15,7 +15,7 @@ if (!Astro.locals.user) {
 
 const t = useTranslations(locale);
 const review = found(
-	await createServerApi(Astro.request).GET('/api/reviews/{id}', { params: { path: { id } } }),
+	await createServerApi(Astro).GET('/api/reviews/{id}', { params: { path: { id } } }),
 );
 const mine = review?.isMine ? review : undefined;
 if (mine?.status === 'removed') {

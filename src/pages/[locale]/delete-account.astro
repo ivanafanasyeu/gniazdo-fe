@@ -80,7 +80,7 @@ const t = useTranslations(locale);
 				() => api.POST('/api/me/confirm-deletion', { body: { token } }),
 				() => location.replace(root.dataset['confirmDeletion'] ?? '/'),
 				({ code }) => {
-					if (code === 'UNKNOWN') return false;
+					if (code === 'UNKNOWN' || code === 'TOO_MANY_REQUESTS') return false;
 					history.replaceState(null, '', location.pathname);
 					root.hidden = true;
 					const expired = document.querySelector<HTMLElement>('[data-expired]');

@@ -39,8 +39,8 @@ Sets the patterns the later batches reuse: header, footer, review card, score ba
 
 | Screen | States to design |
 | --- | --- |
-| Registration | empty, field errors, email already taken |
-| Login | empty, wrong email or password (one message for both), arriving from "add a review" |
+| Registration | empty, field errors, leaked password, email already taken, too many tries |
+| Login | empty, wrong email or password (one message for both), too many tries, arriving from "add a review" |
 | Check your email | just registered, link sent again |
 | Verify email `/verify-email` | working, done (continue where you were), link expired or used, already verified |
 
