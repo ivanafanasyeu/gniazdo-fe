@@ -1,11 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The browser sees one address, like in production: proxy → site or backend (e2e/stack).
+// The browser sees one address, like in production: proxy → site or mocked API (e2e/mock).
 const port = 4329;
 const sitePort = 4330;
 const apiPort = 3929;
-
-const reuseExistingServer = !process.env['CI'];
 
 // Runs against the production build: the CSP is off in `astro dev`.
 export default defineConfig({
@@ -14,17 +12,20 @@ export default defineConfig({
 	use: { baseURL: `http://localhost:${port}` },
 	projects: [
 		{ name: 'desktop', use: devices['Desktop Chrome'], testIgnore: '**/performance.spec.ts' },
-		{ name: 'mobile', use: devices['Pixel 7'], testIgnore: '**/performance.spec.ts' },
+		// Only what depends on the width of the screen.
+		{
+			name: 'mobile',
+			use: devices['Pixel 7'],
+			grep: /@layout/,
+			testIgnore: '**/performance.spec.ts',
+		},
 		{ name: 'performance', use: devices['Pixel 7'], testMatch: '**/performance.spec.ts' },
 	],
 	webServer: [
 		{
-			// Started by `pnpm e2e:up`, it is reused and stays up between runs.
-			command: 'docker compose -f e2e/stack/compose.yml up --build',
+			command: `node e2e/mock/server.ts ${apiPort}`,
 			url: `http://localhost:${apiPort}/ready`,
-			timeout: 5 * 60_000,
-			gracefulShutdown: { signal: 'SIGTERM', timeout: 30_000 },
-			reuseExistingServer,
+			reuseExistingServer: false,
 		},
 		{
 			command: 'pnpm build && pnpm start',
@@ -45,7 +46,7 @@ export default defineConfig({
 			reuseExistingServer: false,
 		},
 		{
-			command: `node e2e/stack/proxy.ts ${port} ${sitePort} ${apiPort}`,
+			command: `node e2e/mock/proxy.ts ${port} ${sitePort} ${apiPort}`,
 			port,
 			reuseExistingServer: false,
 		},

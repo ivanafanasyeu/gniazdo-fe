@@ -2,7 +2,7 @@
 
 Where the screens and gniazdo-be don't fit, checked on 2026-12-15 against gniazdo-be `15bb1e9`; G1–G4 and G7 were closed by 2026-12-16. Only notes: nothing here is built or agreed in gniazdo-be. The shapes are proposals; once an endpoint exists, `openapi.json` is the truth.
 
-When a gap is closed: run `pnpm api:sync`, turn its `test.fixme` into a test ([testing.md](testing.md)), and remove it from this page.
+When a gap is closed: run `pnpm api:sync`, turn its `test.fixme` into a test that mocks the new answer ([testing.md](testing.md)), and remove it from this page.
 
 ## Blocks a main flow
 

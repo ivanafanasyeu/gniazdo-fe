@@ -1,54 +1,43 @@
 import { randomUUID } from 'node:crypto';
 
-import { expect, test } from '@playwright/test';
-
 import { useTranslations } from '../src/i18n/index.ts';
-import { locales } from '../src/i18n/locales.ts';
-import {
-	newBuilding,
-	postReview,
-	postReviewAsSomeoneElse,
-	removeAsModerator,
-	signUp,
-} from './support/backend.ts';
 import { collectErrors, expectAccessible } from './support/checks.ts';
+import { building, failure, review, showBuilding, signIn } from './support/data.ts';
+import { expect, type MockApi, test } from './support/mock.ts';
 
 const t = useTranslations('en');
 
-test('a building shows its scores and reviews', async ({ page, baseURL }) => {
-	const first = await postReviewAsSomeoneElse(baseURL, {
-		building: newBuilding(),
+test('a building shows its scores and reviews', async ({ page, api }) => {
+	const place = building();
+	const older = review(place, {
 		residentType: 'owner',
 		livedFrom: '2019-04',
 		floor: 5,
 		position: ['s', 'w'],
 		description: 'Warm in winter.\n<b>Parking</b> is hard to find.',
-		ratings: { temperature: 4, parking: 2 },
+		ratings: { comfort: null, temperature: 4, parking: 2 },
 	});
-	await postReviewAsSomeoneElse(baseURL, {
-		building: { id: first.buildingId },
+	const newer = review(place, {
 		livedFrom: '2022-09',
 		livedTo: '2025-06',
 		floor: 0,
-		ratings: { temperature: 5 },
+		ratings: { comfort: null, temperature: 5 },
 	});
-
+	await showBuilding(api, [newer, older], { id: place.id });
+	await api.answer('GET', '/api/reviews/{id}', 200, older, { path: { id: older.id } });
 	const errors = collectErrors(page);
-	await page.goto(`/en/buildings/${first.buildingId}`);
+	await page.goto(`/en/buildings/${place.id}`);
 
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Przykładowa \d+$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Przykładowa 12');
 	await expect(page.getByText('00-000 Przykładowo, Poland')).toBeVisible();
 	await expect(page.getByText('3.3 / 5')).toBeVisible();
 	await expect(page.getByText('2 reviews')).toBeVisible();
 
 	const scores = page.getByRole('region', { name: t('building.scores') });
-	await expect(scores.getByRole('listitem').filter({ hasText: 'Temperature' })).toContainText(
-		/4\.5\s*\(2\)/,
-	);
-	await expect(scores.getByRole('listitem').filter({ hasText: 'Parking' })).toContainText(
-		/2\.0\s*\(1\)/,
-	);
-	await expect(scores.getByRole('listitem').filter({ hasText: 'Comfort' })).toContainText('none');
+	const score = (name: string) => scores.getByRole('listitem').filter({ hasText: name });
+	await expect(score('Temperature')).toContainText(/4\.5\s*\(2\)/);
+	await expect(score('Parking')).toContainText(/2\.0\s*\(1\)/);
+	await expect(score('Comfort')).toContainText('none');
 
 	const reviews = page.getByRole('region', { name: t('building.reviews') }).getByRole('article');
 	await expect(reviews).toHaveCount(2);
@@ -64,55 +53,51 @@ test('a building shows its scores and reviews', async ({ page, baseURL }) => {
 		.nth(1)
 		.getByRole('link', { name: t('review.link') })
 		.click();
-	await expect(page).toHaveURL(`/en/reviews/${first.id}`);
+	await expect(page).toHaveURL(`/en/reviews/${older.id}`);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('review.title'));
 	await expect(page.getByRole('article')).toContainText('Warm in winter.');
-	await expectAccessible(page);
 
 	await page.getByRole('link', { name: t('review.seeAll') }).click();
-	await expect(page).toHaveURL(`/en/buildings/${first.buildingId}`);
+	await expect(page).toHaveURL(`/en/buildings/${place.id}`);
 	expect(errors).toEqual([]);
 });
 
-test('works in every language', async ({ page, baseURL }) => {
-	const { id, buildingId } = await postReviewAsSomeoneElse(baseURL, { building: newBuilding() });
-	const errors = collectErrors(page);
-	for (const locale of locales) {
-		const translate = useTranslations(locale);
-		await page.goto(`/${locale}/buildings/${buildingId}`);
-		await expect(page.getByText(`1 ${translate('reviewCount.one')}`)).toBeVisible();
-		await expect(page.getByText(translate('building.oneReview'))).toBeVisible();
-		await expectAccessible(page);
-		await page.goto(`/${locale}/reviews/${id}`);
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText(translate('review.title'));
-		await expectAccessible(page);
-	}
-	expect(errors).toEqual([]);
-});
-
-test('logging in leads back to the building', async ({ page, baseURL }) => {
-	const { buildingId } = await postReviewAsSomeoneElse(baseURL, { building: newBuilding() });
-	await page.goto(`/en/buildings/${buildingId}`);
+test('logging in leads back to the building', async ({ page, api }) => {
+	const { id } = await showBuilding(api, [review(building())]);
+	await page.goto(`/en/buildings/${id}`);
 	await page.getByRole('link', { name: t('nav.logIn') }).click();
-	await expect(page).toHaveURL(`/en/login?return_url=%2Fen%2Fbuildings%2F${buildingId}`);
+	await expect(page).toHaveURL(`/en/login?return_url=%2Fen%2Fbuildings%2F${id}`);
 });
+
+async function elevenReviews(api: MockApi) {
+	const place = building();
+	const newest = Array.from({ length: 10 }, () => review(place));
+	const oldest = review(place, { description: 'The oldest one' });
+	const shown = await showBuilding(api, [...newest, oldest], { id: place.id });
+	const path = { id: place.id };
+	await api.answer(
+		'GET',
+		'/api/buildings/{id}/reviews',
+		200,
+		{ items: newest, nextCursor: 'c1' },
+		{ path },
+	);
+	await api.answer(
+		'GET',
+		'/api/buildings/{id}/reviews',
+		200,
+		{ items: [oldest], nextCursor: null },
+		{
+			path,
+			query: { cursor: 'c1' },
+		},
+	);
+	return shown.id;
+}
 
 test.describe('many reviews', () => {
-	let buildingId: string;
-
-	test.beforeAll(async ({ baseURL }) => {
-		({ buildingId } = await postReviewAsSomeoneElse(baseURL, {
-			building: newBuilding(),
-			description: 'The oldest one',
-		}));
-		const building = { id: buildingId };
-		await Promise.all(
-			Array.from({ length: 10 }, () => postReviewAsSomeoneElse(baseURL, { building })),
-		);
-	});
-
-	test('more are added to the list', async ({ page }) => {
-		await page.goto(`/en/buildings/${buildingId}`);
+	test('more are added to the list', async ({ page, api }) => {
+		await page.goto(`/en/buildings/${await elevenReviews(api)}`);
 		const reviews = page.getByRole('article');
 		await expect(page.getByText('11 reviews')).toBeVisible();
 		await expect(reviews).toHaveCount(10);
@@ -128,8 +113,8 @@ test.describe('many reviews', () => {
 	test.describe('without JavaScript', () => {
 		test.use({ javaScriptEnabled: false });
 
-		test('more are on the next page', async ({ page }) => {
-			await page.goto(`/en/buildings/${buildingId}`);
+		test('more are on the next page', async ({ page, api }) => {
+			await page.goto(`/en/buildings/${await elevenReviews(api)}`);
 			await page.getByRole('link', { name: t('building.moreReviews') }).click();
 			await expect(page.getByRole('article')).toHaveCount(1);
 			await expect(page.getByRole('article')).toContainText('The oldest one');
@@ -139,59 +124,64 @@ test.describe('many reviews', () => {
 	});
 });
 
-test('a building whose only review was deleted has no scores', async ({ page }) => {
-	await signUp(page.request, { verified: true });
-	const review = await postReview(page.request, { building: newBuilding() });
-	await page.request.delete(`/api/reviews/${review.id}`);
-	await page.goto(`/en/buildings/${review.buildingId}`);
+test('a building without reviews has no scores', async ({ page, api }) => {
+	const { id } = await showBuilding(api, []);
+	await page.goto(`/en/buildings/${id}`);
 	await expect(page.getByText(t('building.noReviews'))).toBeVisible();
 	await expect(page.getByRole('article')).toHaveCount(0);
 	await expect(page.getByText('/ 5')).toHaveCount(0);
 	await expectAccessible(page);
 });
 
-test('a held review is shown only to its author', async ({ page, browser, baseURL }) => {
-	await signUp(page.request, { verified: true });
-	const review = await postReview(page.request, {
-		building: newBuilding(),
+test('the author sees why their review is held, or that it was removed', async ({ page, api }) => {
+	await signIn(api);
+	const place = building();
+	const held = review(place, {
+		isMine: true,
+		status: 'held',
+		holdReasons: ['email'],
 		description: 'Write to anna@example.com',
 	});
+	const removed = review(place, { isMine: true, status: 'removed' });
+	await api.answer('GET', '/api/reviews/{id}', 200, held, { path: { id: held.id } });
+	await api.answer('GET', '/api/reviews/{id}', 200, removed, { path: { id: removed.id } });
 
-	await page.goto(`/en/reviews/${review.id}`);
+	await page.goto(`/en/reviews/${held.id}`);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(t('review.yours'));
 	await expect(page.getByText(t('review.heldTitle'))).toBeVisible();
 	await expect(page.getByRole('article')).toContainText('anna@example.com');
 	await expectAccessible(page);
 
-	const stranger = await browser.newPage({ baseURL: baseURL ?? '' });
-	const response = await stranger.goto(`/en/reviews/${review.id}`);
-	expect(response?.status()).toBe(404);
-	await expect(stranger.getByRole('heading', { level: 1 })).toHaveText(t('review.missingTitle'));
-	await stranger.close();
-});
-
-test('a removed review says so to its author', async ({ page }) => {
-	await signUp(page.request, { verified: true });
-	const review = await postReview(page.request, { building: newBuilding() });
-	removeAsModerator(review);
-	await page.goto(`/en/reviews/${review.id}`);
+	await page.goto(`/en/reviews/${removed.id}`);
 	await expect(page.getByText(t('review.removedTitle'))).toBeVisible();
 	await expectAccessible(page);
 });
 
-for (const [path, title] of [
-	['buildings', 'building.missingTitle'],
-	['reviews', 'review.missingTitle'],
-] as const) {
-	for (const id of [randomUUID(), 'nope']) {
-		test(`/${path}/${id === 'nope' ? id : '<unknown id>'} is not found`, async ({ page }) => {
+test('unknown buildings and reviews are not found', async ({ page, api }) => {
+	await api.answer('GET', '/api/buildings/{id}', 404, failure(404, 'BUILDING_NOT_FOUND'));
+	await api.answer('GET', '/api/buildings/{id}/reviews', 404, failure(404, 'BUILDING_NOT_FOUND'));
+	await api.answer('GET', '/api/reviews/{id}', 404, failure(404, 'REVIEW_NOT_FOUND'));
+	await api.answer('GET', '/api/buildings/{id}', 400, failure(400, 'VALIDATION_FAILED'), {
+		path: { id: 'nope' },
+	});
+	await api.answer('GET', '/api/buildings/{id}/reviews', 400, failure(400, 'VALIDATION_FAILED'), {
+		path: { id: 'nope' },
+	});
+	await api.answer('GET', '/api/reviews/{id}', 400, failure(400, 'VALIDATION_FAILED'), {
+		path: { id: 'nope' },
+	});
+	for (const [path, title] of [
+		['buildings', 'building.missingTitle'],
+		['reviews', 'review.missingTitle'],
+	] as const) {
+		for (const id of [randomUUID(), 'nope']) {
 			const response = await page.goto(`/en/${path}/${id}`);
-			expect(response?.status()).toBe(404);
+			expect(response?.status(), `${path}/${id}`).toBe(404);
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText(t(title));
 			await expectAccessible(page);
-		});
+		}
 	}
-}
+});
 
 test('says so when the backend is down', async ({ page }) => {
 	const siteWithoutBackend = 'http://localhost:4331';

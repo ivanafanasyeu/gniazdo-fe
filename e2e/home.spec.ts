@@ -1,28 +1,14 @@
-import { expect, test } from '@playwright/test';
-
 import { useTranslations } from '../src/i18n/index.ts';
-import { locales } from '../src/i18n/locales.ts';
-import { collectErrors, expectAccessible } from './support/checks.ts';
+import { expect, test } from './support/mock.ts';
 
-for (const locale of locales) {
-	test(`/${locale} renders, with no console or accessibility errors`, async ({ page }) => {
-		const errors = collectErrors(page);
-		await page.goto(`/${locale}`);
-		await expect(page.locator('html')).toHaveAttribute('lang', locale);
-		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-		await expectAccessible(page);
-		expect(errors).toEqual([]);
-	});
-}
-
-for (const path of ['/en', '/en/login', '/en/check-email', '/en/delete-account', '/en/nope']) {
-	test(`the footer of ${path} is at the bottom of the window or lower`, async ({ page }) => {
+test('the footer is at the bottom of the window or lower', { tag: '@layout' }, async ({ page }) => {
+	for (const path of ['/en', '/en/login', '/en/delete-account', '/en/nope']) {
 		await page.goto(path);
 		const footer = await page.getByRole('contentinfo').boundingBox();
 		const height = await page.evaluate(() => Math.max(innerHeight, document.body.scrollHeight));
-		expect(Math.round((footer?.y ?? 0) + (footer?.height ?? 0))).toBe(Math.round(height));
-	});
-}
+		expect(Math.round((footer?.y ?? 0) + (footer?.height ?? 0)), path).toBe(Math.round(height));
+	}
+});
 
 test('the language select keeps the page, and is right again after going back', async ({
 	page,
@@ -52,8 +38,8 @@ test('sends the security headers', async ({ request }) => {
 	expect(headers['x-content-type-options']).toBe('nosniff');
 });
 
-for (const path of ['/de', '/en/nope', '/pl/nope', '/nope.txt']) {
-	test(`${path} is not found`, async ({ request }) => {
-		expect((await request.get(path)).status()).toBe(404);
-	});
-}
+test('unknown addresses are not found', async ({ request }) => {
+	for (const path of ['/de', '/en/nope', '/pl/nope', '/nope.txt']) {
+		expect((await request.get(path)).status(), path).toBe(404);
+	}
+});

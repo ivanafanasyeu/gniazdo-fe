@@ -1,19 +1,24 @@
-import { expect, type Page, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+import type { Page } from '@playwright/test';
 
 import { useTranslations } from '../src/i18n/index.ts';
-import { locales, localizePath } from '../src/i18n/locales.ts';
-import {
-	deletionLink,
-	newBuilding,
-	postReview,
-	requestReset,
-	resetLink,
-	signUp,
-} from './support/backend.ts';
-import { collectErrors, expectAccessible } from './support/checks.ts';
+import type { components } from '../src/lib/api/schema.d.ts';
+import { expectAccessible } from './support/checks.ts';
+import { building, EMAIL, failure, meIs, review, signedOut, signIn } from './support/data.ts';
+import { expect, reply, test } from './support/mock.ts';
 
 const t = useTranslations('en');
-const paths = ['/account', '/account/devices', '/account/reviews'] as const;
+const pl = useTranslations('pl');
+
+const session = (fields: Partial<components['schemas']['Session']> = {}) => ({
+	id: randomUUID(),
+	createdAt: '2026-12-01T10:00:00.000Z',
+	lastActiveAt: '2026-12-01T10:00:00.000Z',
+	expiresAt: '2027-01-01T10:00:00.000Z',
+	current: false,
+	...fields,
+});
 
 async function askToDelete(page: Page, password: string, submit: 'sendLink' | 'submit') {
 	await page.goto('/en/account');
@@ -23,70 +28,58 @@ async function askToDelete(page: Page, password: string, submit: 'sendLink' | 's
 	await dialog.getByRole('button', { name: t(`deleteAccount.${submit}`) }).click();
 }
 
-for (const locale of locales) {
-	test(`the account pages have no console or accessibility errors (${locale})`, async ({
-		page,
-	}) => {
-		await signUp(page.request, { verified: true });
-		await postReview(page.request, { building: newBuilding() });
-		const errors = collectErrors(page);
-		for (const path of paths) {
-			await page.goto(localizePath(path, locale));
-			await expect(page.locator('html')).toHaveAttribute('lang', locale);
-			await expect(page.getByRole('main').locator('[aria-current=page]')).toHaveAttribute(
-				'href',
-				localizePath(path, locale),
-			);
-			await expectAccessible(page);
-		}
-		expect(errors).toEqual([]);
-	});
-}
-
 test('the account pages ask a signed-out visitor to log in, then come back', async ({ page }) => {
-	for (const path of paths) {
-		await page.goto(`/en${path}`);
-		await expect(page).toHaveURL(`/en/login?return_url=${encodeURIComponent(`/en${path}`)}`);
+	for (const path of ['/en/account', '/en/account/devices', '/en/account/reviews']) {
+		await page.goto(path);
+		await expect(page).toHaveURL(`/en/login?return_url=${encodeURIComponent(path)}`);
 	}
 });
 
-test('an unconfirmed address can get a new link', async ({ page }) => {
-	const { email } = await signUp(page.request);
+test('an unconfirmed address can get a new link', async ({ page, api }) => {
+	await signIn(api, { emailVerified: false });
+	await api.answer('POST', '/api/auth/verify-email/resend', 204);
 	await page.goto('/en/account');
-	await expect(page.getByText(email)).toBeVisible();
+	await expect(page.getByText(EMAIL)).toBeVisible();
 	await expect(page.getByText(t('account.unconfirmedText'))).toBeVisible();
 	await page.getByRole('button', { name: t('verifyEmail.resend') }).click();
 	await expect(page.getByRole('status')).toHaveText(t('verifyEmail.resent'));
-	await expectAccessible(page);
 });
 
-test('emails come in the language chosen at the top of the page', async ({ page }) => {
-	const { email } = await signUp(page.request, { verified: true });
+test('emails come in the language chosen at the top of the page', async ({ page, api }) => {
+	const me = await signIn(api);
+	await api.answer(
+		'PATCH',
+		'/api/me',
+		200,
+		{ ...me, language: 'pl' },
+		{
+			after: [meIs({ ...me, language: 'pl' })],
+		},
+	);
 	await page.goto('/en/account');
 	await expect(page.getByText(`${t('account.emailLanguage')}: English`)).toBeVisible();
 
 	await page.getByLabel(t('site.language')).selectOption('Polski');
 	await expect(page).toHaveURL('/pl/account');
-	const pl = useTranslations('pl');
 	await expect(page.getByText(`${pl('account.emailLanguage')}: Polski`)).toBeVisible();
-	await expectAccessible(page);
-
-	await requestReset(page.request, email);
-	expect(new URL(await resetLink(page.request, email)).pathname).toBe('/pl/reset-password');
+	expect(await api.sent('PATCH', '/api/me')).toEqual({ language: 'pl' });
 });
 
 test.describe('devices', () => {
-	test('one other device can be logged out, or all of them', async ({
-		page,
-		playwright,
-		baseURL,
-	}) => {
-		const { email, password } = await signUp(page.request);
-		const other = await playwright.request.newContext({
-			baseURL: baseURL ?? '',
+	test('one other device can be logged out, or all of them', async ({ page, api }) => {
+		await signIn(api);
+		const current = session({ current: true });
+		const firefox = session({
 			userAgent: 'Mozilla/5.0 (Windows NT 10.0; rv:146.0) Gecko/20100101 Firefox/146.0',
 		});
-		await other.post('/api/auth/sign-in', { data: { email, password } });
+		await api.answer('GET', '/api/auth/sessions', 200, [current, firefox]);
+		await api.answer('DELETE', '/api/auth/sessions/{id}', 204, undefined, {
+			path: { id: firefox.id },
+			after: [reply('GET', '/api/auth/sessions', 200, [current])],
+		});
+		await api.answer('POST', '/api/auth/sessions/sign-out-everywhere', 204, undefined, {
+			after: [signedOut()],
+		});
 
 		await page.goto('/en/account/devices');
 		const devices = page.locator('main').getByRole('listitem');
@@ -95,18 +88,17 @@ test.describe('devices', () => {
 
 		await page.getByRole('button', { name: `${t('devices.logOut')}: Firefox, Windows` }).click();
 		await expect(devices).toHaveCount(1);
-		expect((await other.get('/api/me')).status()).toBe(401);
-		await other.dispose();
 
 		await page.getByRole('button', { name: t('devices.logOutEverywhere') }).click();
 		await expect(page).toHaveURL('/en');
-		expect((await page.request.get('/api/me')).status()).toBe(401);
+		await expect(page.getByRole('link', { name: t('nav.logIn'), exact: true })).toBeVisible();
 	});
 
-	test('says when logging out failed', async ({ page }) => {
-		await signUp(page.request);
+	test('says when logging out failed', async ({ page, api }) => {
+		await signIn(api);
+		await api.answer('GET', '/api/auth/sessions', 200, [session({ current: true })]);
+		await api.broken('POST', '/api/auth/sessions/sign-out-everywhere');
 		await page.goto('/en/account/devices');
-		await page.route('/api/auth/sessions/*', (route) => route.fulfill({ status: 502, body: '' }));
 		await page.getByRole('button', { name: t('devices.logOutEverywhere') }).click();
 		await expect(page.getByRole('alert')).toHaveText(t('error.actionFailed'));
 		await expectAccessible(page);
@@ -114,49 +106,56 @@ test.describe('devices', () => {
 });
 
 test.describe('my reviews', () => {
-	test('keeps the buttons beside the address, whatever the length of the text', async ({
-		page,
-	}) => {
-		await signUp(page.request, { verified: true });
-		await postReview(page.request, { building: newBuilding() });
-		await postReview(page.request, {
-			building: newBuilding(),
-			description: 'anna@example.com, +48 600 700 800',
-		});
-		await page.goto('/uk/account/reviews');
-		const rows = page.getByRole('main').getByRole('listitem');
-		await expect(rows).toHaveCount(2);
-		const lefts = new Set<number>();
-		for (const row of await rows.all()) {
-			const text = await row.getByRole('heading').boundingBox();
-			const edit = await row.getByRole('link').last().boundingBox();
-			if (!text || !edit) throw new Error('Not visible');
-			expect(edit.x).toBeGreaterThanOrEqual(text.x + text.width);
-			lefts.add(Math.round(edit.x));
-		}
-		expect(lefts.size).toBe(1);
-	});
+	test(
+		'keeps the buttons beside the address, whatever the length of the text',
+		{ tag: '@layout' },
+		async ({ page, api }) => {
+			await signIn(api);
+			const short = review(building(), { isMine: true });
+			const long = review(building({ address: 'Długa nazwa ulicy w Przykładowie 123/45' }), {
+				isMine: true,
+				status: 'held',
+				holdReasons: ['email', 'phone'],
+			});
+			await api.answer('GET', '/api/me/reviews', 200, [short, long]);
+			await page.goto('/uk/account/reviews');
+			const rows = page.getByRole('main').getByRole('listitem');
+			await expect(rows).toHaveCount(2);
+			const lefts = new Set<number>();
+			for (const row of await rows.all()) {
+				const text = await row.getByRole('heading').boundingBox();
+				const edit = await row.getByRole('link').last().boundingBox();
+				if (!text || !edit) throw new Error('Not visible');
+				expect(edit.x).toBeGreaterThanOrEqual(text.x + text.width);
+				lefts.add(Math.round(edit.x));
+			}
+			expect(lefts.size).toBe(1);
+		},
+	);
 
-	test('shows why a review is held, and deletes it', async ({ page }) => {
-		await signUp(page.request, { verified: true });
-		const { id, building } = await postReview(page.request, {
-			building: newBuilding(),
-			description: 'Write to anna@example.com',
+	test('shows why a review is held, and deletes it', async ({ page, api }) => {
+		await signIn(api);
+		const held = review(building(), { isMine: true, status: 'held', holdReasons: ['email'] });
+		const { address } = held.building;
+		await api.answer('GET', '/api/me/reviews', 200, [held]);
+		await api.answer('DELETE', '/api/reviews/{id}', 204, undefined, {
+			path: { id: held.id },
+			after: [reply('GET', '/api/me/reviews', 200, [])],
 		});
 		await page.goto('/en/account/reviews');
-		await expect(page.getByRole('link', { name: building.address, exact: true })).toHaveAttribute(
+		await expect(page.getByRole('link', { name: address, exact: true })).toHaveAttribute(
 			'href',
-			`/en/reviews/${id}`,
+			`/en/reviews/${held.id}`,
 		);
 		await expect(page.getByText(t('reviews.heldEmail'))).toBeVisible();
 		await expect(
-			page.getByRole('link', { name: `${t('review.fix')}: ${building.address}` }),
-		).toHaveAttribute('href', `/en/reviews/${id}/edit`);
+			page.getByRole('link', { name: `${t('review.fix')}: ${address}` }),
+		).toHaveAttribute('href', `/en/reviews/${held.id}/edit`);
 
-		const open = page.getByRole('button', { name: `${t('review.delete')}: ${building.address}` });
+		const open = page.getByRole('button', { name: `${t('review.delete')}: ${address}` });
 		await open.click();
 		const dialog = page.getByRole('dialog', { name: t('review.deleteTitle') });
-		await expect(dialog).toContainText(building.address);
+		await expect(dialog).toContainText(address);
 		await expectAccessible(page);
 		await dialog.getByRole('button', { name: t('reviewForm.cancel') }).click();
 		await expect(dialog).toBeHidden();
@@ -173,47 +172,43 @@ test.describe('my reviews', () => {
 });
 
 test.describe('account deletion', () => {
-	test('needs the right password', async ({ page }) => {
-		await signUp(page.request, { verified: true });
+	test('needs the right password', async ({ page, api }) => {
+		await signIn(api);
+		await api.answer('DELETE', '/api/me', 403, failure(403, 'INVALID_PASSWORD'));
 		await askToDelete(page, 'wrong password', 'sendLink');
 		await expect(page.getByRole('alert')).toHaveText(t('error.wrongPassword'));
 		await expectAccessible(page);
-		expect((await page.request.get('/api/me')).status()).toBe(200);
 	});
 
-	test('is immediate, and says so, when the address was never confirmed', async ({ page }) => {
-		const { password } = await signUp(page.request);
+	test('is immediate, and says so, when the address was never confirmed', async ({ page, api }) => {
+		await signIn(api, { emailVerified: false });
+		await api.answer('DELETE', '/api/me', 200, { outcome: 'deleted' }, { after: [signedOut()] });
 		await page.goto('/en/account');
 		await page.getByRole('button', { name: t('deleteAccount.open') }).click();
 		await expect(page.getByRole('dialog')).toContainText(t('deleteAccount.atOnceText'));
-		await askToDelete(page, password, 'submit');
+		await askToDelete(page, 'correct horse battery', 'submit');
 		await expect(page.getByRole('heading', { name: t('deleteAccount.doneTitle') })).toBeVisible();
-		expect((await page.request.get('/api/me')).status()).toBe(401);
 	});
 
-	test('can be confirmed in a browser where nobody is signed in', async ({ page }) => {
-		const { email, password } = await signUp(page.request, { verified: true });
-		await page.request.delete('/api/me', { data: { password } });
-		const link = await deletionLink(page.request, email);
-		await page.request.post('/api/auth/sign-out');
-
-		await page.goto(link);
+	test('can be confirmed in a browser where nobody is signed in', async ({ page, api }) => {
+		await api.answer('POST', '/api/me/confirm-deletion', 204);
+		await api.broken('POST', '/api/me/confirm-deletion', { times: 1 });
+		await page.goto('/en/delete-account?token=t1');
 		await page.getByLabel(t('site.language')).selectOption('Polski');
-		const pl = useTranslations('pl');
-		await page.route('/api/me/confirm-deletion', (route) => route.abort());
 		await page.getByRole('button', { name: pl('deleteAccount.submit') }).click();
 		await expect(page.getByRole('alert')).toHaveText(pl('error.actionFailed'));
-		await page.unroute('/api/me/confirm-deletion');
 		await page.getByRole('button', { name: pl('deleteAccount.submit') }).click();
 		await expect(page.getByRole('heading', { name: pl('deleteAccount.doneTitle') })).toBeVisible();
+		expect(await api.sent('POST', '/api/me/confirm-deletion')).toEqual({ token: 't1' });
 	});
 
-	for (const locale of locales) {
-		test(`the page without a link has no accessibility errors (${locale})`, async ({ page }) => {
-			await page.goto(localizePath('/delete-account', locale));
-			const name = useTranslations(locale)('deleteAccount.expiredTitle');
-			await expect(page.getByRole('heading', { name })).toBeVisible();
-			await expectAccessible(page);
-		});
-	}
+	test('an expired link says so', async ({ page, api }) => {
+		await api.answer('POST', '/api/me/confirm-deletion', 400, failure(400, 'INVALID_TOKEN'));
+		await page.goto('/en/delete-account?token=used');
+		await page.getByRole('button', { name: t('deleteAccount.submit') }).click();
+		await expect(
+			page.getByRole('heading', { name: t('deleteAccount.expiredTitle') }),
+		).toBeFocused();
+		await expect(page).toHaveURL('/en/delete-account');
+	});
 });

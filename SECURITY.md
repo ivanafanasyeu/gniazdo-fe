@@ -21,6 +21,14 @@ If a secret is committed or shared by mistake, revoke or rotate it first, then r
 
 These catch common mistakes. They don't prove that the site meets the OWASP Top 10: access control and the login flow still need a review by a person.
 
+### Ignored advisories
+
+`pnpm audit` skips these (`auditConfig` in `pnpm-workspace.yaml`). Each has a date to check it again; remove it once a fixed version can be installed.
+
+| Advisory                                                                                                                                                      | Why it's ignored                                                                                                                                                                       | Check again                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `domutils` [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr) | Comes through `astro` → `svgo` → `css-select@6`, which needs `domutils` 3, and only 4.0.3 is fixed. `svgo` runs only when the site is built, on our own SVGs, never on visitors' input | 2027-01-20, or when `svgo` moves to `css-select@7` |
+
 ## In the browser
 
 - A strict Content Security Policy without `unsafe-inline` (`astro.config.ts`), and framing, sniffing and referrer headers (`src/middleware.ts`)

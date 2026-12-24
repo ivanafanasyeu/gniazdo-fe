@@ -56,7 +56,7 @@ pnpm typecheck
 pnpm lint             # oxlint + unsafe HTML patterns
 pnpm fmt              # oxfmt
 pnpm test             # unit
-pnpm test:e2e         # builds the site and gniazdo-be (needs Docker), then Playwright + accessibility checks
+pnpm test:e2e         # builds the site, then Playwright + accessibility checks on a mocked API
 pnpm test:perf        # performance budget, same setup
 scripts/test-hooks.sh # the Claude Code hooks
 ```
