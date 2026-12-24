@@ -67,7 +67,7 @@ Forms and the account pages are a column in the middle of the page (`.narrow`, 3
 
 ## Map
 
-Chosen on 2026-12-17, not built yet. Screens: batch 6 in [screens.md](screens.md).
+Chosen on 2026-12-17, built on 2026-12-24 (`src/scripts/map.ts`, `src/lib/map-style.ts`). Screens: batch 6 in [screens.md](screens.md).
 
 [MapLibre GL JS](https://maplibre.org/) draws the map from one [Protomaps](https://docs.protomaps.com/) file (PMTiles, OpenStreetMap data) on our own server. No key, no cost per view, nothing about visitors goes to another company, and the CSP stays `'self'`. It can use our colours and show place names in the visitor's language where OpenStreetMap has them.
 
@@ -82,7 +82,7 @@ Compared with it:
 
 - **Loading:** MapLibre is about 465 KB compressed (6.22.0), far over the budget for a page ([testing.md](testing.md#performance-budget)). Load it only on `/map`, which needs a budget of its own. The search page has no map code.
 - **Building marker:** a round button with the score, in its rating colour.
-- **Group and city:** a light box with a building icon and a count, never in a rating colour, so a count can't be read as a score.
+- **Group:** a light box with a building icon and a count, never in a rating colour, so a count can't be read as a score.
 - **Selected:** a plum ring; the rating colour stays. **Keyboard focus:** a dark ring.
 - **No reviews:** only the grey shape from the base map, which can't be clicked.
 - Markers are real buttons, at least 44px high, named by address and score.
@@ -91,12 +91,15 @@ Compared with it:
 
 **Hosting.** Visitors reach only our domain, and the CSP stays `'self'`.
 
-- **Development:** Poland only, as a local file, outside the Docker image and git.
+- **Development:** Poland only, as a local file, outside the Docker image and git. `pnpm map:fetch` downloads it (about 4.1 GB) to `map-data/`; run it by hand, never from a script. It needs go-pmtiles (`brew install pmtiles`). Without the file, `/map` shows its failure state.
+- **Address:** `/map-tiles/base.pmtiles` on our own domain (`MAP_FILE` in `src/lib/map.ts`). The dev server serves it from `map-data/`; in production the reverse proxy must.
 - **Production:** launches with several EU countries (probably Poland, Germany, Spain and Portugal; not decided yet), so the file will be tens of gigabytes. Planned: S3-compatible object storage from the same EU provider, served through the app VPS's reverse proxy, which must support range requests. An update is uploaded next to the old file and then switched to, without spare disk on the VPS. The file needs no backup: it can be made again. Storage price per GB is part of choosing the provider (Q23). Not a separate CDN: it would be another company that sees visitors.
 
 **Size:** Poland at zoom 15, which has the building shapes, is 4.1 GB (measured on 2026-12-17 with `pmtiles extract --dry-run` and gniazdo-be's bounding box for Poland). Before choosing storage, measure the countries for launch, each with its own box, because Spain and Portugal have islands far from the mainland.
 
-To check before building: whether the file has Belarusian place names. Protomaps lists Polish and Ukrainian, not Belarusian.
+**Place names:** the file has Polish, Ukrainian and English names, but no Belarusian ones (checked on 2026-12-24). In Belarusian the map shows the local name: Polish in Poland.
+
+**Style:** our own short list of layers, coloured from `tokens.css`, instead of the `@protomaps/basemaps` package. Labels are drawn in the browser with the page's font, so there are no font files for the map to host.
 
 ## Type
 

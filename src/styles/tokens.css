@@ -42,6 +42,13 @@
 	--score-badge: #3a281d;
 	--score-badge-foreground: #ffffff;
 
+	/* The base map's own colours; roads and labels use --card and --muted-foreground. */
+	--map-land: #f1ebe0;
+	--map-green: #dbe3cc;
+	--map-water: #c6d8de;
+	--map-building: #d9cfc0;
+	--map-building-line: #b9ad9b;
+
 	--font-sans: var(--font-inter);
 	--font-heading: var(--font-source-serif);
 	--font-heading-weight: 600;

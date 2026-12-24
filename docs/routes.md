@@ -10,7 +10,7 @@ Mostly server-rendered pages built from the URL; account pages are interactive.
 | --- | --- |
 | `/` | Home |
 | `/browse?q=&country=` | Search by address in one country. There is no list of buildings. `country` isn't built yet |
-| `/map?country=` | Map of the reviewed buildings; `country` is where it opens. Not built yet (G5) |
+| `/map` | Map of the reviewed buildings. `?country=`, where it opens, comes with the second country |
 | `/buildings/:id` | Building: info, aggregate scores, its reviews (slug later, e.g. `/buildings/<id>-warszawa-zlota-44`) |
 | `/reviews/:id` | Single review permalink (share, report) |
 | `/reviews/create` | Create review: first the address search (`?q=`), then the form for a building we know (`?building=`) or a new one (`?source=osm&externalId=&lat=&lng=`, checked by the backend) |

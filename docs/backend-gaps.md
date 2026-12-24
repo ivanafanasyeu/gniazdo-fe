@@ -1,23 +1,8 @@
 # gniazdo-fe — what's missing in the backend
 
-Where the screens and gniazdo-be don't fit, checked on 2026-12-15 against gniazdo-be `15bb1e9`; G1–G4 and G7 were closed by 2026-12-16. Only notes: nothing here is built or agreed in gniazdo-be. The shapes are proposals; once an endpoint exists, `openapi.json` is the truth.
+Where the screens and gniazdo-be don't fit, checked on 2026-12-15 against gniazdo-be `15bb1e9`; G1–G4 and G7 were closed by 2026-12-16, G5 (the map) on 2026-12-24. Only notes: nothing here is built or agreed in gniazdo-be. The shapes are proposals; once an endpoint exists, `openapi.json` is the truth.
 
 When a gap is closed: run `pnpm api:sync`, turn its `test.fixme` into a test that mocks the new answer ([testing.md](testing.md)), and remove it from this page.
-
-## Blocks a main flow
-
-### G5. Buildings on the map
-
-Blocks only the map (batch 6 in [screens.md](screens.md)). Two public endpoints:
-
-- **Cities of a country:** name, position and number of reviewed buildings. Used for the zoomed-out map. The same for everyone, so it can be cached. Two towns can share a name, so a city needs more than its name to identify it.
-- **Buildings in a map rectangle:** id, location, address, overall score and number of reviews, at most about 200. Where there are more, groups with a position and a count. No country filter: the index on `location` already limits the search to the rectangle.
-
-Later, only if people ask for it: which building is at a clicked point, to review one that has no reviews. It isn't in the database, because a building is stored with its first review.
-
-Also, `country` in `GET /api/search` is optional, with Poland as the default. The site will always send it; make it required before go-live, which will have several countries, so a missing one can't quietly search in Poland.
-
-The map also needs a place to host its file ([design.md](design.md#map)), which belongs in a gniazdo-be decision record.
 
 ## Wrong or awkward, not blocking
 

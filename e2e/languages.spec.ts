@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { locales, localizePath } from '../src/i18n/locales.ts';
 import { collectErrors, expectAccessible } from './support/checks.ts';
 import { building, review, showBuilding, signIn } from './support/data.ts';
+import { mapBuilding, mapGroup, stubMap } from './support/map.ts';
 import { expect, test } from './support/mock.ts';
 
 async function sweep(page: Page, paths: `/${string}`[]) {
@@ -24,9 +25,12 @@ test('every page reads well in every language, signed out', async ({ page, api }
 	const shown = await showBuilding(api, []);
 	const published = review(shown, { description: 'Warm in winter.' });
 	await api.answer('GET', '/api/reviews/{id}', 200, published, { path: { id: published.id } });
+	await stubMap(page);
+	await api.answer('GET', '/api/map/buildings', 200, { items: [mapBuilding(), mapGroup()] });
 	await sweep(page, [
 		'/',
 		'/browse',
+		'/map',
 		'/login',
 		'/registration',
 		'/verify-email',

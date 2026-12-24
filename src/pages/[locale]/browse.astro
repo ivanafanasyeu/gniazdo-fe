@@ -1,7 +1,9 @@
 ---
+import MapIcon from '@lucide/astro/icons/map';
+
 import SearchView from '@/components/SearchView.astro';
 import { useTranslations } from '@/i18n/index.ts';
-import { isLocale } from '@/i18n/locales.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
 import { createServerApi } from '@/lib/api/server.ts';
 import { searchBuildings } from '@/lib/search.ts';
 
@@ -17,4 +19,36 @@ const search = await searchBuildings(
 );
 ---
 
-<SearchView title={t('search.title')} {locale} path="/browse" {query} {search} />
+<SearchView title={t('search.title')} {locale} path="/browse" {query} {search}>
+	<section class="section" aria-labelledby="map">
+		<div>
+			<h2 id="map">{t('map.title')}</h2>
+			<p class="lead">{t('map.explore')}</p>
+		</div>
+		<a class="button outline" href={localizePath('/map', locale)}>
+			<MapIcon size={20} aria-hidden="true" />
+			{t('map.open')}
+		</a>
+	</section>
+</SearchView>
+
+<style>
+	section {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-4) var(--space-6);
+		align-items: center;
+		justify-content: space-between;
+		max-inline-size: 42.5rem;
+		margin: 0;
+	}
+
+	h2,
+	p {
+		margin: 0;
+	}
+
+	h2 {
+		font-size: var(--text-4);
+	}
+</style>

@@ -14,6 +14,7 @@ Rules:
 - e2e tests run on a mocked API (`e2e/mock/`), never the real backend, so they test what each page does with each answer. The backend's own rules (who may see a review, when a link expires) are tested in gniazdo-be.
 - Answers are typed from `openapi.json` (`api.answer` in `e2e/support/mock.ts`): after `pnpm api:sync`, a mock the API no longer allows fails typecheck. Builders for users, buildings and reviews are in `e2e/support/data.ts`.
 - Every test has a scenario of its own, picked by the session cookie, so tests never share data. A call the test didn't answer fails it.
+- The map runs on an empty map file made in `e2e/support/map.ts` (`stubMap`), never the real one.
 - Tests run on desktop, in English. Layout checks are tagged `@layout` and also run on a phone. One test visits every page in every language (`e2e/languages.spec.ts`).
 - A flow that waits for a page or the backend is a `test.fixme` with what it waits for, so it shows up as not working.
 
@@ -30,6 +31,7 @@ Tagged `@main`; `pnpm test:e2e:main` runs only these.
 | M5 | Delete the account → confirm with the link from the email | |
 | M6 | Find a building → read its scores and reviews | |
 | M7 | Forgot password → open the link in the email → new password → log in with it | |
+| M8 | Open the map → choose a building → read about it | |
 
 ## Running the tests
 
@@ -49,13 +51,15 @@ Measured on the production build as a phone with a slow connection (`e2e/perform
 
 | What | Limit | Over the limit |
 | --- | --- | --- |
-| JavaScript | 15 KB on reading pages, 40 KB on forms | Fails |
-| CSS | 15 KB | Fails |
+| JavaScript | 15 KB on reading pages, 40 KB on forms, 450 KB on the map | Fails |
+| CSS | 15 KB, 25 KB on the map | Fails |
 | Fonts | 200 KB | Fails |
 | Layout shift (CLS) | 0.1 | Fails |
 | Main content visible (LCP) | 2.5 s | Reported |
 | Server response (TTFB) | 800 ms | Reported |
 
-Times depend on the machine, so they are the median of five visits and only reported. They come from a computer next to the server, so compare them with each other, not with real visits. Response to taps (INP) needs real visitors (G14 in [backend-gaps.md](backend-gaps.md)).
+Times depend on the machine, so they are the median of five visits (three for the map) and only reported. They come from a computer next to the server, so compare them with each other, not with real visits. Response to taps (INP) needs real visitors (G14 in [backend-gaps.md](backend-gaps.md)).
 
 First measurement, 2026-12-15: Polish home page 2.8 KB JavaScript, 8.5 KB CSS, 106 KB fonts; registration 4.1, 8.8 and 167 KB. Fonts were 459 KB until we stopped loading weights we don't use: ask for single weights in `astro.config.ts`, never a range like `400 700`.
+
+The map on 2026-12-24: 424 KB JavaScript, 20 KB CSS, 149 KB fonts, without the map file's own data. No other page loads any of it.

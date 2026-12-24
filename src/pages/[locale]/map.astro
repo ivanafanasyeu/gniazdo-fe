@@ -1,0 +1,499 @@
+---
+import 'maplibre-gl/dist/maplibre-gl.css';
+import ArrowLeft from '@lucide/astro/icons/arrow-left';
+import Building from '@lucide/astro/icons/building';
+import LocateFixed from '@lucide/astro/icons/locate-fixed';
+import Minus from '@lucide/astro/icons/minus';
+import Plus from '@lucide/astro/icons/plus';
+import X from '@lucide/astro/icons/x';
+
+import { useTranslations } from '@/i18n/index.ts';
+import { isLocale, localizePath } from '@/i18n/locales.ts';
+import Base from '@/layouts/Base.astro';
+import { formatScore } from '@/lib/format.ts';
+import { GOOD_FROM, MID_FROM } from '@/lib/ratings.ts';
+
+const { locale } = Astro.params;
+if (!isLocale(locale)) return new Response(null, { status: 404 });
+
+const t = useTranslations(locale);
+const searchPath = localizePath('/browse', locale);
+const addPath = localizePath('/reviews/create', locale);
+const texts = {
+	label: t('map.label'),
+	group: t('map.group'),
+	one: t('reviewCount.one'),
+	few: t('reviewCount.few'),
+	many: t('reviewCount.many'),
+	other: t('reviewCount.other'),
+};
+const legend = [
+	['good', t('map.legendGood').replace('{score}', formatScore(GOOD_FROM, locale))],
+	['mid', `${formatScore(MID_FROM, locale)}–${formatScore(GOOD_FROM - 0.1, locale)}`],
+	['low', t('map.legendLow').replace('{score}', formatScore(MID_FROM, locale))],
+] as const;
+---
+
+<Base title={t('map.title')} {locale} path="/map">
+	<div class="heading">
+		<h1>{t('map.title')}</h1>
+		<a class="button outline" href={searchPath}>
+			<ArrowLeft size={20} aria-hidden="true" />
+			{t('map.toSearch')}
+		</a>
+	</div>
+	<div
+		class="map"
+		data-map
+		data-texts={JSON.stringify(texts)}
+		data-buildings={localizePath('/buildings/', locale)}
+	>
+		<div class="canvas" data-canvas></div>
+
+		<div class="message" data-loading>
+			<p role="status">{t('map.loading')}</p>
+			<noscript>
+				<p>{t('map.needsScript')}</p>
+			</noscript>
+		</div>
+		<div class="message" data-failed hidden>
+			<p tabindex="-1">{t('map.failed')}</p>
+			<div>
+				<a class="button" href={searchPath}>
+					{t('map.toSearch')}
+				</a>
+				<button type="button" class="outline" data-reload>
+					{t('map.retry')}
+				</button>
+			</div>
+		</div>
+
+		<div class="controls" data-ready hidden>
+			<div class="zoom">
+				<button type="button" data-zoom-in aria-label={t('map.zoomIn')}>
+					<Plus size={20} aria-hidden="true" />
+				</button>
+				<button type="button" data-zoom-out aria-label={t('map.zoomOut')}>
+					<Minus size={20} aria-hidden="true" />
+				</button>
+			</div>
+			<button type="button" class="near-me" data-near-me>
+				<LocateFixed size={20} aria-hidden="true" />
+				{t('map.nearMe')}
+			</button>
+		</div>
+
+		<section class="selected" aria-labelledby="selected-street" data-selected hidden>
+			<div class="address">
+				<div>
+					<h2 id="selected-street" tabindex="-1" lang="pl" data-street></h2>
+					<p class="lead" lang="pl" data-city></p>
+				</div>
+				<button type="button" data-close aria-label={t('map.close')}>
+					<X size={20} aria-hidden="true" />
+				</button>
+			</div>
+			<p class="rating">
+				<span class="score">
+					<span data-score></span> <small>/ 5</small>
+				</span>
+				<span class="lead" data-count></span>
+			</p>
+			<a class="button" data-link>
+				{t('map.seeReviews')}
+			</a>
+		</section>
+
+		<div class="note" role="status" data-ready hidden>
+			<p data-note="missing">
+				{t('map.missing')} <a href={addPath}>{t('review.add')}</a>
+			</p>
+			<p data-note="empty" hidden>
+				{t('map.empty')} <a href={addPath}>{t('search.addFirst')}</a>
+			</p>
+			<p data-note="failed" hidden>
+				{t('map.buildingsFailed')}
+				<button type="button" data-retry>
+					{t('map.retry')}
+				</button>
+			</p>
+			<p data-note="noLocation" hidden>
+				{t('map.noLocation')}
+			</p>
+			<p data-note="outside" hidden>
+				{t('map.outside')}
+			</p>
+		</div>
+		<a class="osm" href="https://www.openstreetmap.org/copyright" data-ready hidden>
+			{t('site.osm')}
+		</a>
+
+		<template data-building-marker>
+			<button type="button" class="marker building"></button>
+		</template>
+		<template data-group-marker>
+			<button type="button" class="marker group">
+				<Building size={18} aria-hidden="true" />
+				<span></span>
+			</button>
+		</template>
+		<template data-location-marker>
+			<div class="location" role="img" aria-label={t('map.location')}></div>
+		</template>
+	</div>
+	<p class="legend">
+		{t('map.legend')}
+		{legend.map(([level, text]) => (
+			<span>
+				<span class:list={['dot', level]} aria-hidden="true" />
+				{text}
+			</span>
+		))}
+		<span>
+			<Building size={16} aria-hidden="true" />
+			{t('map.legendGroup')}
+		</span>
+	</p>
+</Base>
+
+<script>
+	const root = document.querySelector<HTMLElement>('[data-map]');
+
+	function showFailure(): void {
+		if (!root) return;
+		for (const part of root.querySelectorAll<HTMLElement>('[data-ready], [data-loading]')) {
+			part.hidden = true;
+		}
+		const failed = root.querySelector<HTMLElement>('[data-failed]');
+		if (failed) failed.hidden = false;
+		failed?.querySelector('p')?.focus({ preventScroll: true });
+	}
+
+	if (root) {
+		root.querySelector('[data-reload]')?.addEventListener('click', () => location.reload());
+		import('@/scripts/map.ts').then(({ startMap }) => startMap(root)).catch(showFailure);
+	}
+</script>
+
+<style>
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3) var(--space-5);
+		align-items: center;
+		justify-content: space-between;
+		padding-block: var(--space-4);
+	}
+
+	h1 {
+		margin: 0;
+		font-size: var(--text-3);
+	}
+
+	.map {
+		position: relative;
+		isolation: isolate;
+		block-size: clamp(26rem, 75dvh, 40rem);
+		overflow: hidden;
+		background: var(--band);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-large);
+	}
+
+	.canvas {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+	}
+
+	.canvas :global(canvas:focus-visible) {
+		outline: 3px solid var(--foreground);
+		outline-offset: -3px;
+	}
+
+	.map p,
+	h2 {
+		margin: 0;
+	}
+
+	.message,
+	.selected,
+	.note {
+		background: var(--card);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-large);
+	}
+
+	.message {
+		position: absolute;
+		inset-inline: var(--space-5);
+		inset-block-start: 50%;
+		z-index: 1;
+		display: grid;
+		gap: var(--space-3);
+		justify-items: center;
+		max-inline-size: 30rem;
+		padding: var(--space-5);
+		margin-inline: auto;
+		text-align: center;
+		transform: translateY(-50%);
+	}
+
+	.message p:focus {
+		outline: none;
+	}
+
+	.message div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		justify-content: center;
+	}
+
+	.controls {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-start: var(--space-3);
+		z-index: 1;
+		display: grid;
+		gap: var(--space-3);
+		justify-items: start;
+	}
+
+	.controls button,
+	.address button {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+		justify-content: center;
+		min-inline-size: 2.75rem;
+		min-block-size: 2.75rem;
+		color: var(--foreground);
+		background: var(--card);
+		border: 1px solid var(--input);
+		border-radius: var(--radius-medium);
+	}
+
+	.controls button:hover {
+		background: var(--band);
+	}
+
+	.zoom {
+		display: grid;
+	}
+
+	.zoom button {
+		padding: 0;
+	}
+
+	.zoom button:first-child {
+		border-end-start-radius: 0;
+		border-end-end-radius: 0;
+	}
+
+	.zoom button:last-child {
+		border-block-start: 0;
+		border-start-start-radius: 0;
+		border-start-end-radius: 0;
+	}
+
+	.selected {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-end: var(--space-3);
+		z-index: 3;
+		display: grid;
+		gap: var(--space-3);
+		inline-size: 19rem;
+		padding: var(--space-4);
+		box-shadow: 0 4px 16px rgb(33 27 22 / 20%);
+	}
+
+	.address {
+		display: flex;
+		gap: var(--space-2);
+		align-items: flex-start;
+		justify-content: space-between;
+	}
+
+	.address > div {
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.address button {
+		flex: none;
+		padding: 0;
+		background: none;
+		border: 0;
+	}
+
+	h2 {
+		font-size: var(--text-4);
+	}
+
+	.rating {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+	}
+
+	.score {
+		padding: var(--space-1) var(--space-3);
+		font-family: var(--font-heading);
+		font-size: var(--text-3);
+		font-weight: var(--font-heading-weight);
+		white-space: nowrap;
+		color: var(--score-badge-foreground);
+		background: var(--score-badge);
+		border-radius: var(--radius-medium);
+	}
+
+	.score small {
+		font-family: var(--font-sans);
+		font-size: var(--text-7);
+		font-weight: normal;
+	}
+
+	.note {
+		position: absolute;
+		inset-block-end: var(--space-3);
+		inset-inline-start: var(--space-3);
+		z-index: 1;
+		max-inline-size: calc(100% - 2 * var(--space-3));
+		padding: var(--space-2) var(--space-4);
+	}
+
+	.note :is(a, button) {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 2.75rem;
+		font-weight: 600;
+		text-decoration: underline;
+	}
+
+	.note button {
+		padding: 0;
+		color: var(--primary);
+		background: none;
+		border: 0;
+	}
+
+	.osm {
+		position: absolute;
+		inset-block-end: 0;
+		inset-inline-end: 0;
+		z-index: 1;
+		padding: var(--space-1) var(--space-2);
+		font-size: var(--text-7);
+		color: var(--muted-foreground);
+		background: var(--card);
+		border-start-start-radius: var(--radius-medium);
+	}
+
+	.marker {
+		display: inline-flex;
+		gap: var(--space-1);
+		align-items: center;
+		justify-content: center;
+		min-inline-size: 3.375rem;
+		block-size: 2.75rem;
+		padding: 0 0.625rem;
+		font-family: var(--font-sans);
+		font-size: 1.0625rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		line-height: 1;
+		box-shadow: 0 1px 4px rgb(33 27 22 / 40%);
+		transition: none;
+	}
+
+	.building {
+		color: var(--success-foreground);
+		border: 2px solid var(--card);
+		border-radius: 1.375rem;
+	}
+
+	.building[data-level='good'],
+	.dot.good {
+		background: var(--rating-good);
+	}
+
+	.building[data-level='mid'],
+	.dot.mid {
+		background: var(--rating-mid);
+	}
+
+	.building[data-level='low'],
+	.dot.low {
+		background: var(--rating-low);
+	}
+
+	.building[aria-pressed='true'] {
+		z-index: 2;
+		box-shadow:
+			0 0 0 3px var(--card),
+			0 0 0 7px var(--primary);
+	}
+
+	.group {
+		block-size: 3rem;
+		color: var(--foreground);
+		background: var(--card);
+		border: 2px solid var(--muted-foreground);
+		border-radius: 0.625rem;
+	}
+
+	.marker:focus-visible {
+		z-index: 2;
+		outline: 3px solid var(--foreground);
+		outline-offset: 3px;
+	}
+
+	.location {
+		inline-size: 1.5rem;
+		block-size: 1.5rem;
+		pointer-events: none;
+		background: var(--foreground);
+		border: 3px solid var(--card);
+		border-radius: 50%;
+		box-shadow: 0 0 0 1.25rem rgb(33 27 22 / 12%);
+	}
+
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-5);
+		align-items: center;
+		padding-block: var(--space-3);
+		margin: 0;
+		font-size: var(--text-7);
+		color: var(--muted-foreground);
+	}
+
+	.legend > span {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.dot {
+		inline-size: 0.875rem;
+		block-size: 0.875rem;
+		border-radius: 50%;
+	}
+
+	@media (max-width: 40rem) {
+		.selected {
+			inset-block: auto 0;
+			inset-inline: 0;
+			inline-size: auto;
+		}
+
+		/* The chosen building covers the bottom, and the licence wants this always visible. */
+		.osm {
+			inset-block: 0 auto;
+			border-radius: 0 0 0 var(--radius-medium);
+		}
+	}
+</style>

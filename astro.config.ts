@@ -4,6 +4,8 @@ import { loadEnvFile } from 'node:process';
 import node from '@astrojs/node';
 import { defineConfig, envField, fontProviders } from 'astro/config';
 
+import { serveMapFile } from './scripts/serve-map-file.ts';
+
 // Astro doesn't load .env for its own config, and the dev proxy needs API_URL.
 if (existsSync('.env')) loadEnvFile('.env');
 
@@ -56,6 +58,7 @@ export default defineConfig({
 		},
 	],
 	vite: {
+		plugins: [serveMapFile()],
 		server: {
 			proxy: { '/api': process.env['API_URL'] ?? 'http://localhost:3000' },
 		},

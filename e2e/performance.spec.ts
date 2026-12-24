@@ -3,11 +3,14 @@ import { gzipSync } from 'node:zlib';
 import { devices, type Page, type Response } from '@playwright/test';
 
 import { building, review, showBuilding, signIn } from './support/data.ts';
+import { mapBuilding, mapGroup, stubMap } from './support/map.ts';
 import { expect, type MockApi, test } from './support/mock.ts';
 
 // KB, compressed (docs/testing.md)
 const READING = { js: 15, css: 15, fonts: 200 };
 const FORM = { ...READING, js: 40 };
+// MapLibre (docs/design.md); the map's own data isn't counted.
+const MAP = { ...READING, js: 450, css: 25 };
 const MAX_LAYOUT_SHIFT = 0.1;
 
 const pages: {
@@ -20,6 +23,7 @@ const pages: {
 	{ path: '/uk', budget: READING },
 	{ path: '/pl/buildings/', budget: READING, create: createBuilding },
 	{ path: '/pl/browse?q=przykladowa', budget: READING, create: createResults },
+	{ path: '/pl/map', budget: MAP, create: createMap },
 	{ path: '/pl/login', budget: FORM },
 	{ path: '/pl/registration', budget: FORM },
 	{ path: '/pl/delete-account?token=x', budget: FORM },
@@ -27,6 +31,8 @@ const pages: {
 ];
 
 const RUNS = 5;
+// Without a graphics card each slowed-down visit takes about 10 seconds.
+const MAP_RUNS = 3;
 const BUILDING_REVIEWS = 10;
 
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[values.length >> 1] ?? 0;
@@ -50,6 +56,11 @@ async function createResults(api: MockApi) {
 		reviewCount: index,
 	}));
 	await api.answer('GET', '/api/search', 200, { items, incomplete: false });
+	return '';
+}
+
+async function createMap(api: MockApi) {
+	await api.answer('GET', '/api/map/buildings', 200, { items: [mapBuilding(), mapGroup()] });
 	return '';
 }
 
@@ -130,15 +141,18 @@ for (const { path: address, budget, create } of pages) {
 	test(`${address} stays within the budget`, async ({ page, api, browser, baseURL }) => {
 		const path = create ? address + (await create(api)) : address;
 		const storageState = await page.context().storageState();
+		if (budget === MAP) test.slow();
+		await stubMap(page);
 		const sizes = await measureSizes(page, path);
 
 		const visits: Awaited<ReturnType<typeof measureVisit>>[] = [];
-		for (let run = 0; run < RUNS; run++) {
+		for (let run = 0; run < (budget === MAP ? MAP_RUNS : RUNS); run++) {
 			const context = await browser.newContext({
 				...devices['Pixel 7'],
 				baseURL: baseURL ?? '',
 				storageState,
 			});
+			await stubMap(context);
 			visits.push(await measureVisit(await context.newPage(), path));
 			await context.close();
 		}

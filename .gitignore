@@ -3,6 +3,9 @@
 /.astro
 /node_modules
 
+# Base map for development: gigabytes (scripts/map-file.sh)
+/map-data
+
 # Tests
 /coverage
 /test-results

@@ -65,12 +65,14 @@ Approved on 2026-12-22: [canvas](https://claude.ai/artifact/Q1t8vvBCBubQFvM1hrrn
 
 Two separate pages, the same on phones and computers. There is no list of buildings.
 
+The map was built on 2026-12-24. Differences from the canvas: groups at every zoom instead of city labels; no country select until there is a second country; the page keeps its header on phones, and the OpenStreetMap credit is at the top there.
+
 - **Search `/browse`**, for people who know the address: country, address, results below, and a link to the map. No map here. The country is required and always has a value, because streets repeat between countries. The city is typed with the address: the search matches every word, and there are too many cities for a select.
 - **Map `/map`**, for people who want to look around. It asks for the visitor's location when it opens and shows their area. If they refuse, don't answer or are outside the supported countries, it shows the whole country, without an error. "Near me" asks again. The country only sets where the map opens: it shows every reviewed building in the visible area, also just across a border.
 
 | Zoom | What the map shows |
 | --- | --- |
-| Country | One label per city with its number of reviewed buildings |
+| Country | Reviewed buildings in groups with their number, where the buildings are. The base map prints the city names (gniazdo-be ADR 0018) |
 | City | Reviewed buildings with their scores; a group with a count where there are too many |
 | Street | The same, plus the shapes and house numbers of all buildings from the base map |
 
@@ -78,7 +80,7 @@ Two separate pages, the same on phones and computers. There is no list of buildi
 | --- | --- |
 | Search `/browse` | empty, results, no results |
 | Map `/map` | country, the visitor's area, street, selected building, loading, failed (leads to the search), no reviewed buildings in the area |
-| Map marker | by rating, selected, focused, group, city: always with a number, not colour alone. The visitor's location: a dot without a number |
+| Map marker | by rating, selected, focused, group: always with a number, not colour alone. The visitor's location: a dot without a number |
 
 ## Decisions
 
@@ -96,12 +98,12 @@ Made on 2026-12-15.
 
 Not part of the mockups; to be designed separately.
 
-- **Adding a review by clicking a building on the map.** The map shows the shapes of buildings without reviews, but they can't be clicked; a link leads to the address search instead. Wait until people ask for it: it needs another endpoint (G5 in [backend-gaps.md](backend-gaps.md)).
+- **Adding a review by clicking a building on the map.** The map shows the shapes of buildings without reviews, but they can't be clicked; a link leads to the address search instead. Wait until people ask for it: it needs another endpoint: which building is at a clicked point. The database doesn't know, because a building is stored with its first review.
 
 ## Where the flow and the backend differ
 
 - The header links only to pages that exist: search, "Add a review", and the account or logging in. Logging out is on the account pages. "About" comes with its page. The language is a select in the header (links in the footer without JavaScript). On phones the links are a second row; a menu button is needed only when there are more.
-- `/browse` is an address search, so the menu says "Search", not "Browse". The mockup's building list with filters and sorting won't be built: people search by street or explore the map. The map is a page of its own, designed in batch 6, and waits for G5.
+- `/browse` is an address search, so the menu says "Search", not "Browse". The mockup's building list with filters and sorting won't be built: people search by street or explore the map. The map is a page of its own (batch 6).
 - Leaving the review form with unsaved answers (a link or the language select) opens a dialog: stay or leave. Closing the tab, reloading and going back show the browser's own message, because browsers allow no other.
 - The home page has no sample review: an invented one could be taken for a real one.
 - Registration must link to the terms and privacy policy before go-live, once those pages exist.

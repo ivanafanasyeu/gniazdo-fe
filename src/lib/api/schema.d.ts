@@ -331,6 +331,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/map/buildings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviewed buildings in a map area, grouped where there are many */
+        get: operations["buildings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -674,6 +691,38 @@ export interface components {
             }[];
             /** @description The address lookup is unavailable: only buildings already in gniazdo */
             incomplete: boolean;
+        };
+        MapBuildings: {
+            items: (components["schemas"]["MapBuilding"] | components["schemas"]["MapGroup"])[];
+        };
+        MapBuilding: {
+            /** @enum {string} */
+            type: "building";
+            /** Format: uuid */
+            id: string;
+            location: {
+                lat: number;
+                lng: number;
+            };
+            address: string;
+            /** @description The building's overall score, as `Scores.overall`, 1 decimal */
+            score: number;
+            /** @description Published reviews */
+            reviewCount: number;
+        };
+        /** @description Never has a score, so a count is not read as one */
+        MapGroup: {
+            /** @enum {string} */
+            type: "group";
+            /** @description Mean position of its buildings */
+            location: {
+                lat: number;
+                lng: number;
+            };
+            /** @description Reviewed buildings in the group */
+            count: number;
+            /** @description west, south, east, north of its buildings, for zooming to them */
+            bounds: (number)[];
         };
     };
     responses: never;
@@ -1878,6 +1927,51 @@ export interface operations {
             /** @description The address lookup is unavailable and gniazdo has no match; try again later */
             503: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    buildings: {
+        parameters: {
+            query: {
+                /** @description west,south,east,north in degrees, as MapLibre `getBounds().toArray().flat()` */
+                bbox: string;
+                /** @description The map's zoom, rounded down */
+                zoom: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 200 buildings; above that, groups on a grid with single buildings kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapBuildings"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description TOO_MANY_REQUESTS */
+            429: {
+                headers: {
+                    /** @description Seconds until the limit resets */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
