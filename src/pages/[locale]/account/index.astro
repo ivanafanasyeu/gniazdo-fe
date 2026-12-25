@@ -97,10 +97,7 @@ const t = useTranslations(locale);
 	const form = dialog?.querySelector('form');
 	if (dialog && form) {
 		connectDialog(dialog);
-		dialog.addEventListener('close', () => {
-			form.reset();
-			for (const alert of form.querySelectorAll<HTMLElement>('[data-error]')) alert.hidden = true;
-		});
+		dialog.addEventListener('close', () => form.reset());
 		handleForm(
 			form,
 			async (values) => {

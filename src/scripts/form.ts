@@ -14,9 +14,12 @@ export function handleForm<T>(
 ): void {
 	const submit = form.querySelector<HTMLButtonElement>('button[type=submit]');
 	const alerts = [...form.querySelectorAll<HTMLElement>('[data-error]')];
-	const inputs = [...form.querySelectorAll('input')];
+	const inputs = [
+		...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'),
+	];
+	let resets = 0;
 
-	function show({ code, fields }: Failure): void {
+	function markFields({ code, fields }: Failure): void {
 		for (const input of inputs) {
 			const wrong = fields.includes(input.name);
 			const errors = form.querySelectorAll<HTMLElement>(`[id^="${input.name}-error"]`);
@@ -31,6 +34,11 @@ export function handleForm<T>(
 			if (description) input.setAttribute('aria-describedby', description.id);
 			else input.removeAttribute('aria-describedby');
 		}
+	}
+
+	function show(failure: Failure): void {
+		const { code, fields } = failure;
+		markFields(failure);
 		const firstWrong = inputs.find((input) => fields.includes(input.name));
 		const alert = firstWrong
 			? undefined
@@ -42,6 +50,12 @@ export function handleForm<T>(
 
 	// Our own messages instead of the browser's, which follow its language, not the page's.
 	form.noValidate = true;
+	form.addEventListener('reset', () => {
+		resets++;
+		markFields({ code: '', fields: [] });
+		for (const alert of alerts) alert.hidden = true;
+		if (submit) submit.disabled = false;
+	});
 	form.addEventListener('submit', async (event) => {
 		event.preventDefault();
 		if (submit?.disabled) return;
@@ -51,6 +65,7 @@ export function handleForm<T>(
 		if (fields.length > 0) return show({ code: 'VALIDATION_FAILED', fields });
 
 		if (submit) submit.disabled = true;
+		const resetsBefore = resets;
 		let failure: Failure;
 		try {
 			const { response, data, error } = await send(new FormData(form));
@@ -59,6 +74,8 @@ export function handleForm<T>(
 		} catch (error) {
 			failure = toFailure(error);
 		}
+		// The answers it was about are gone.
+		if (resets !== resetsBefore) return;
 		if (submit) submit.disabled = false;
 		show(failure);
 	});

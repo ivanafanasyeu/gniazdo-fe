@@ -14,6 +14,7 @@ interface Props {
 const { review, locale, withLink = false } = Astro.props;
 const t = useTranslations(locale);
 
+const canReport = !review.isMine && review.status === 'published';
 const details = [
 	formatPeriod(review.livedFrom, review.livedTo, locale),
 	formatFloor(review.floor, locale),
@@ -46,7 +47,14 @@ const ratings = ratingKeys.flatMap((key) => {
 			{t('review.added')}{' '}
 			<time datetime={review.createdAt}>{formatDay(review.createdAt, locale)}</time>
 		</span>
-		{withLink && <a href={localizePath(`/reviews/${review.id}`, locale)}>{t('review.link')}</a>}
+		<span class="links">
+			{withLink && <a href={localizePath(`/reviews/${review.id}`, locale)}>{t('review.link')}</a>}
+			{canReport && (
+				<button type="button" class="ghost small" data-report={review.id}>
+					{t('report.open')}
+				</button>
+			)}
+		</span>
 	</p>
 </article>
 
@@ -56,6 +64,7 @@ const ratings = ratingKeys.flatMap((key) => {
 	}
 
 	.resident,
+	.links,
 	.added {
 		display: flex;
 		flex-wrap: wrap;

@@ -121,7 +121,8 @@ export const en = {
 	'reviews.heldEmail': 'Only you can see it, because the text contains an email address',
 	'reviews.heldPhone': 'Only you can see it, because the text contains a phone number',
 	'reviews.held': 'Only you can see it',
-	'reviews.removed': 'Removed by moderation',
+	'reviews.removed':
+		'Removed by moderation: we emailed you the reasons. You can delete it and post again.',
 	'notFound.title': 'Page not found',
 	'notFound.home': 'Back to the home page',
 	'review.title': 'Building review',
@@ -137,7 +138,8 @@ export const en = {
 	'review.heldText':
 		'The description contains an email address or phone number. Remove it and the review is published straight away.',
 	'review.removedTitle': 'We removed this review',
-	'review.removedText': 'Only you can see it, and it can’t be edited.',
+	'review.removedText':
+		'Only you can see it, and it can’t be edited. We emailed you the reasons. You can delete it and post again.',
 	'review.missingTitle': 'This review isn’t available',
 	'review.missingText': 'It may have been deleted, or the link is incomplete.',
 	'side.n': 'north',
@@ -314,6 +316,37 @@ export const en = {
 	'map.legendGood': '{score} and above',
 	'map.legendLow': 'below {score}',
 	'map.legendGroup': 'number of buildings',
+	'report.open': 'Report',
+	'report.title': 'Report this review',
+	'report.intro':
+		'A moderator reads every report and decides. We never tell the author who reported the review.',
+	'report.reason': 'What is wrong with it?',
+	'report.personal_data': 'Someone’s personal data',
+	'report.personal_dataHint':
+		'A name, phone number or anything else that identifies a private person.',
+	'report.defamation': 'False or damaging claims',
+	'report.defamationHint': 'Untrue statements that harm a person or a company.',
+	'report.fake': 'Not a real experience',
+	'report.fakeHint': 'The author doesn’t seem to have lived in this building.',
+	'report.spam': 'Spam or advertising',
+	'report.spamHint': 'It promotes something instead of describing the building.',
+	'report.other': 'Something else',
+	'report.otherHint': 'Tell us what in the details.',
+	'report.details': 'Details',
+	'report.detailsHint':
+		'What is wrong, and in which part of the text? Required if you chose “Something else”.',
+	'report.emailHint':
+		'Optional. We’ll send a confirmation and our decision there, and nothing else.',
+	'report.goodFaith': 'I confirm the report is accurate and made in good faith.',
+	'report.submit': 'Send the report',
+	'report.error.reason': 'Choose a reason',
+	'report.error.details': 'Describe what is wrong, in up to 2,000 characters',
+	'report.error.goodFaith': 'Tick this box to send the report',
+	'report.exists': 'You’ve already reported this review. We’ll email you our decision.',
+	'report.own': 'This is your own review. You can edit or delete it instead.',
+	'report.gone': 'This review is no longer available, so there is nothing to report.',
+	'report.doneTitle': 'Thanks, we’ll review it',
+	'report.emailed': 'We emailed you a confirmation.',
 } as const;
 
 export type MessageKey = keyof typeof en;

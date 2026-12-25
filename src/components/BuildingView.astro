@@ -1,4 +1,5 @@
 ---
+import ReportDialog from '@/components/ReportDialog.astro';
 import ReviewCard from '@/components/ReviewCard.astro';
 import { useTranslations } from '@/i18n/index.ts';
 import { type Locale, localizePath } from '@/i18n/locales.ts';
@@ -112,6 +113,7 @@ const title = street && houseNumber ? `${street} ${houseNumber}` : address;
 			</section>
 		</div>
 	)}
+	{scores.reviewCount > 0 && <ReportDialog {locale} />}
 </Base>
 
 <script>

@@ -314,6 +314,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reviews/{id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report a review to the moderators */
+        post: operations["reportReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -665,6 +682,31 @@ export interface components {
             items: components["schemas"]["Review"][];
             /** @description null: last page */
             nextCursor: string | null;
+        };
+        CreateReportRequest: {
+            /** @enum {string} */
+            reason: "personal_data" | "defamation" | "fake" | "spam" | "other";
+            /** @description What is wrong and where. Required for `other`. */
+            details?: string | null;
+            /**
+             * Format: email
+             * @description Signed out only, optional: where to confirm the report and send the decision. Ignored when signed in: the account’s email is used.
+             */
+            email?: string | null;
+            /**
+             * @description Signed out only: the language of those emails. Default `en`.
+             * @enum {string}
+             */
+            language?: "en" | "pl" | "uk" | "be";
+            /**
+             * @description The reporter confirms that the report is accurate and made in good faith
+             * @enum {boolean}
+             */
+            goodFaith: true;
+        };
+        ReportReceived: {
+            /** Format: uuid */
+            id: string;
         };
         SearchResults: {
             items: {
@@ -1862,6 +1904,79 @@ export interface operations {
             };
             /** @description BUILDING_NOT_FOUND */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description TOO_MANY_REQUESTS */
+            429: {
+                headers: {
+                    /** @description Seconds until the limit resets */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reportReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved for a moderator. A confirmation goes to the account’s email, or to `email` when signed out, if given. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportReceived"];
+                };
+            };
+            /** @description VALIDATION_FAILED */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description OWN_REVIEW */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description REVIEW_NOT_FOUND, also when it is not published */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description REPORT_EXISTS: you already have an open report on this review */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

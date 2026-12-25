@@ -1,0 +1,193 @@
+---
+import Field from '@/components/Field.astro';
+import FormErrors from '@/components/FormErrors.astro';
+import { useTranslations } from '@/i18n/index.ts';
+import type { Locale } from '@/i18n/locales.ts';
+
+interface Props {
+	locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { user } = Astro.locals;
+const t = useTranslations(locale);
+const reasons = ['personal_data', 'defamation', 'fake', 'spam', 'other'] as const;
+---
+
+<dialog id="report" aria-labelledby="report-title" data-signed-in={user ? '' : undefined}>
+	<form method="post">
+		<header>
+			<h2 id="report-title">{t('report.title')}</h2>
+			<p>{t('report.intro')}</p>
+		</header>
+		<div>
+			<div role="alert" data-error="REPORT_EXISTS" tabindex="-1" hidden>
+				{t('report.exists')}
+			</div>
+			<div role="alert" data-variant="danger" data-error="OWN_REVIEW" tabindex="-1" hidden>
+				{t('report.own')}
+			</div>
+			<div role="alert" data-variant="danger" data-error="REVIEW_NOT_FOUND" tabindex="-1" hidden>
+				{t('report.gone')}
+			</div>
+			<FormErrors {locale} />
+			<fieldset>
+				<legend>{t('report.reason')}</legend>
+				{reasons.map((reason) => (
+					<label class="option">
+						<input type="radio" name="reason" value={reason} required />
+						<span>
+							<strong>{t(`report.${reason}`)}</strong>
+							<small>{t(`report.${reason}Hint`)}</small>
+						</span>
+					</label>
+				))}
+				<p id="reason-error" class="error" hidden>
+					{t('report.error.reason')}
+				</p>
+			</fieldset>
+			<div class="field">
+				<label for="details">{t('report.details')}</label>
+				<textarea id="details" name="details" rows="4" aria-describedby="details-hint"></textarea>
+				<p id="details-hint" class="hint">
+					{t('report.detailsHint')}
+				</p>
+				<p id="details-error" class="error" hidden>
+					{t('report.error.details')}
+				</p>
+			</div>
+			{!user && (
+				<Field
+					type="email"
+					name="email"
+					label={t('field.email')}
+					hint={t('report.emailHint')}
+					error={t('error.email')}
+					autocomplete="email"
+				/>
+			)}
+			<div class="field">
+				<label class="option">
+					<input type="checkbox" name="goodFaith" required />
+					<span>{t('report.goodFaith')}</span>
+				</label>
+				<p id="goodFaith-error" class="error" hidden>
+					{t('report.error.goodFaith')}
+				</p>
+			</div>
+		</div>
+		<footer>
+			<button type="button" class="outline" data-close>
+				{t('reviewForm.cancel')}
+			</button>
+			<button type="submit">{t('report.submit')}</button>
+		</footer>
+	</form>
+	<div data-done hidden>
+		<h2 tabindex="-1">{t('report.doneTitle')}</h2>
+		<p data-emailed hidden>
+			{t('report.emailed')}
+		</p>
+		<button type="button" data-close>
+			{t('map.close')}
+		</button>
+	</div>
+</dialog>
+
+<script>
+	import { handleReports } from '@/scripts/report.ts';
+
+	const dialog = document.querySelector<HTMLDialogElement>('#report');
+	if (dialog) handleReports(dialog);
+</script>
+
+<style>
+	h2,
+	p {
+		margin: 0;
+	}
+
+	fieldset {
+		display: grid;
+		gap: var(--space-3);
+		min-inline-size: 0;
+		padding: 0;
+		margin-block-end: var(--space-5);
+		border: 0;
+		border-radius: 0;
+	}
+
+	legend {
+		padding: 0 0 var(--space-3);
+	}
+
+	legend,
+	label {
+		font-size: var(--text-regular);
+	}
+
+	.option {
+		display: flex;
+		align-items: start;
+		gap: var(--space-3);
+	}
+
+	.option input {
+		flex: none;
+		margin-block-start: 0.25rem;
+	}
+
+	.option strong,
+	.option small {
+		display: block;
+	}
+
+	.option small {
+		font-size: var(--text-7);
+	}
+
+	.option small,
+	.hint {
+		color: var(--muted-foreground);
+	}
+
+	.field {
+		display: grid;
+		gap: var(--space-2);
+		margin-block-end: var(--space-5);
+	}
+
+	.field:last-child {
+		margin-block-end: 0;
+	}
+
+	textarea {
+		margin: 0;
+		font-size: var(--text-regular);
+		background: var(--input-background);
+	}
+
+	[aria-invalid='true'] {
+		border: 2px solid var(--danger);
+	}
+
+	.hint,
+	.error {
+		font-size: var(--text-8);
+	}
+
+	.error {
+		font-weight: 600;
+		color: var(--danger);
+	}
+
+	footer {
+		flex-wrap: wrap;
+	}
+
+	[data-done] {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-4);
+	}
+</style>

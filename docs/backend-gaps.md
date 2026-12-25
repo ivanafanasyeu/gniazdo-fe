@@ -1,6 +1,6 @@
 # gniazdo-fe — what's missing in the backend
 
-Where the screens and gniazdo-be don't fit, checked on 2026-12-15 against gniazdo-be `15bb1e9`; G1–G4 and G7 were closed by 2026-12-16, G5 (the map), G13 (rate limits) and G15 (leaked passwords) on 2026-12-24. Only notes: nothing here is built or agreed in gniazdo-be. The shapes are proposals; once an endpoint exists, `openapi.json` is the truth.
+Where the screens and gniazdo-be don't fit, checked on 2026-12-15 against gniazdo-be `15bb1e9`; G1–G4 and G7 were closed by 2026-12-16, G5 (the map), G13 (rate limits) and G15 (leaked passwords) on 2026-12-24, G11 (reports) on 2026-12-26. Only notes: nothing here is built or agreed in gniazdo-be. The shapes are proposals; once an endpoint exists, `openapi.json` is the truth.
 
 When a gap is closed: run `pnpm api:sync`, turn its `test.fixme` into a test that mocks the new answer ([testing.md](testing.md)), and remove it from this page.
 
@@ -15,7 +15,6 @@ When a gap is closed: run `pnpm api:sync`, turn its `test.fixme` into a test tha
 
 | # | Gap | Until then |
 | --- | --- | --- |
-| G11 | Reporting a review, and telling the author why it was removed (DSA) | "Report" is hidden; the removed review doesn't claim an email was sent |
 | G14 | Somewhere to send speed measurements from real visitors: page type and numbers, no cookies or personal data | Only lab measurements |
 
 Also proposed for the request metrics planned in gniazdo-be's `TODO.md`: a target, for example 95% of reads under 200 ms with realistic data.

@@ -133,6 +133,18 @@ test.describe('my reviews', () => {
 		},
 	);
 
+	test('explains that a review was removed and what to do', async ({ page, api }) => {
+		await signIn(api);
+		const removed = review(building(), { isMine: true, status: 'removed' });
+		await api.answer('GET', '/api/me/reviews', 200, [removed]);
+		await page.goto('/en/account/reviews');
+		await expect(page.getByText(t('reviews.removed'))).toBeVisible();
+		await expect(page.getByRole('link', { name: new RegExp(t('review.edit')) })).toHaveCount(0);
+		await expect(
+			page.getByRole('button', { name: `${t('review.delete')}: ${removed.building.address}` }),
+		).toBeVisible();
+	});
+
 	test('shows why a review is held, and deletes it', async ({ page, api }) => {
 		await signIn(api);
 		const held = review(building(), { isMine: true, status: 'held', holdReasons: ['email'] });

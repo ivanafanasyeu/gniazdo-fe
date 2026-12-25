@@ -1,5 +1,6 @@
 ---
 import DeleteReview from '@/components/DeleteReview.astro';
+import ReportDialog from '@/components/ReportDialog.astro';
 import ReviewCard from '@/components/ReviewCard.astro';
 import { useTranslations } from '@/i18n/index.ts';
 import { type Locale, localizePath } from '@/i18n/locales.ts';
@@ -56,6 +57,7 @@ const building = localizePath(`/buildings/${review.buildingId}`, locale);
 			{review.isMine && <DeleteReview id={review.id} next={building} {locale} />}
 		</div>
 	</div>
+	{!review.isMine && <ReportDialog {locale} />}
 </Base>
 
 <style>

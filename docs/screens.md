@@ -111,8 +111,7 @@ Not part of the mockups; to be designed separately.
 - The building page has no map yet, and no "All buildings" link, because there is no list of buildings. The developer is hidden because it can't be entered yet (G8).
 - Each category score shows how many people rated it, which the mockup doesn't: one rating weighs as much in the overall score as fifty (gniazdo-be ADR 0015).
 - Floors are shown as plain numbers, as they are counted in Poland (0 is street level), with no words like "ground floor". Ukrainian and Belarusian count from 1, so the review form says next to the field that street level is 0.
-- "Report" is in the mockups but stays hidden until the backend has it (G11).
-- The mockup of a removed review says the reason was emailed. Nothing sends that yet (G11), so the page doesn't say it.
+- "Report" is on every published review except your own, and opens a dialog. Anyone can report, signed in or not (gniazdo-be ADR 0025); an email field appears only when signed out. The dialog promises a confirmation email only if we have an address.
 - "No reviews yet" on a building page appears only after its last review is deleted. A building nobody has reviewed has no page: the search result says so itself.
 
 ## Missing in gniazdo-be
